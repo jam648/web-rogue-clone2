@@ -66,10 +66,12 @@ play_level(void)
 	    return;
 	}
 	move(rogue.row, rogue.col);
+	wasm_set_waiting_command(1);
 	refresh();
 
 	oldcmd = cmd;
 	ch = cmd = rgetchar();
+	wasm_set_waiting_command(0);
 	check_message();
 	count = 0;
     CH:
@@ -195,6 +197,7 @@ play_level(void)
 	    break;
 	case 'Q':
 	    byebye(0);
+	    break;
 	case '0':
 	case '1':
 	case '2':

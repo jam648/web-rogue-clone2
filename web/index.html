@@ -4,83 +4,223 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Rogue Clone II - Web Edition</title>
+  <meta name="description" content="日本語版ローグライクの古典『Rogue Clone II (5.4.4J)』をブラウザで遊べるWebAssembly版。モダンタイル表示・BGM/SE・図鑑・実績・リザルトカード対応。" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Rogue Clone II - Web Edition" />
+  <meta property="og:title" content="Rogue Clone II - Web Edition | 日本語版 運命の洞窟" />
+  <meta property="og:description" content="日本語版ローグライクの古典『Rogue Clone II (5.4.4J)』をそのままブラウザで。イェンダーの魔除けを求めて運命の洞窟へ。" />
+  <meta property="og:url" content="https://jam648.github.io/web-rogue-clone2/" />
+  <meta property="og:image" content="https://jam648.github.io/web-rogue-clone2/ogp.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Rogue Clone II - Web Edition | 日本語版 運命の洞窟" />
+  <meta name="twitter:description" content="日本語版ローグライクの古典『Rogue Clone II (5.4.4J)』をブラウザで遊べるWebAssembly版。" />
+  <meta name="twitter:image" content="https://jam648.github.io/web-rogue-clone2/ogp.png" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect width=%27100%27 height=%27100%27 fill=%27%2308090e%27/%3E%3Ctext x=%2750%27 y=%2772%27 font-size=%2772%27 text-anchor=%27middle%27 fill=%27%23f59e0b%27 font-family=%27monospace%27%3E%40%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="/src/style.css" />
 </head>
 <body class="bg-gray-950 text-gray-100 flex flex-col h-screen overflow-hidden select-none">
 
   <!-- Top Navigation / Status Header -->
-  <header class="h-12 bg-gray-900 border-b border-gray-800 flex items-center justify-between px-3 z-20 shadow-md">
-    <div class="flex items-center space-x-3">
-      <span class="text-lg sm:text-xl font-bold tracking-wider text-amber-400 flex items-center gap-2 font-mono">
+  <header class="h-12 shrink-0 bg-gray-900 border-b border-gray-800 flex items-center justify-between px-2 sm:px-3 z-20 shadow-md gap-1">
+    <div class="flex items-center space-x-2 min-w-0">
+      <span class="text-xs sm:text-xl font-bold tracking-wider text-amber-400 flex items-center gap-1 font-mono whitespace-nowrap">
         <span class="text-red-500 font-mono animate-pulse">@</span> Rogue Clone II
       </span>
-      <span class="text-xs bg-gray-800 text-gray-400 px-2 py-0.5 rounded border border-gray-700 hidden lg:inline-block">
+      <span id="header-edition-badge" class="text-xs bg-gray-800 text-gray-400 px-2 py-0.5 rounded border border-gray-700 hidden lg:inline-block">
         運命の洞窟 日本語版
       </span>
     </div>
 
     <!-- Quick action toggles -->
-    <div class="flex items-center space-x-1.5 sm:space-x-2">
-      <button id="btn-toggle-render-mode" class="px-2.5 py-1 text-xs font-semibold rounded bg-indigo-900 hover:bg-indigo-800 text-indigo-200 border border-indigo-700 transition flex items-center gap-1.5 shadow-sm cursor-pointer">
-        <span id="render-mode-text">モダンタイル</span>
+    <div class="flex items-center space-x-1 sm:space-x-1.5 shrink-0">
+      <button id="btn-toggle-render-mode" class="px-1.5 sm:px-2.5 py-1 text-[11px] sm:text-xs font-semibold rounded bg-indigo-900 hover:bg-indigo-800 text-indigo-200 border border-indigo-700 transition flex items-center gap-1 shadow-sm cursor-pointer whitespace-nowrap">
+        <span id="render-mode-text">モダン</span>
       </button>
 
-      <button id="btn-open-ohta-doc" class="px-2.5 py-1 text-xs font-semibold rounded bg-emerald-900/80 hover:bg-emerald-800 text-emerald-200 border border-emerald-700 transition flex items-center gap-1 cursor-pointer">
+      <button id="btn-toggle-camera-mode" class="hidden sm:flex px-2 py-1 text-xs font-semibold rounded bg-violet-900/80 hover:bg-violet-800 text-violet-200 border border-violet-700 transition items-center gap-1 shadow-sm cursor-pointer whitespace-nowrap" title="全体表示とプレイヤー追従ズームを切替">
+        <span id="camera-mode-text">全体表示</span>
+      </button>
+
+      <button id="btn-toggle-sound" class="hidden sm:flex px-2 py-1 text-xs font-semibold rounded bg-teal-900/80 hover:bg-teal-800 text-teal-200 border border-teal-700 transition items-center gap-1 shadow-sm cursor-pointer whitespace-nowrap" title="効果音・BGMのON/OFF切替">
+        <span id="sound-mode-text">音:ON</span>
+      </button>
+
+      <button id="btn-open-compendium" class="hidden sm:flex px-2 py-1 text-xs font-semibold rounded bg-amber-950/90 hover:bg-amber-900 text-amber-200 border border-amber-700 transition items-center gap-1 shadow-sm cursor-pointer whitespace-nowrap" title="遭遇モンスター・識別済み品物図鑑">
+        <span>図鑑</span>
+      </button>
+
+      <button id="btn-open-achievements" class="hidden sm:flex px-2 py-1 text-xs font-semibold rounded bg-yellow-950/90 hover:bg-yellow-900 text-yellow-200 border border-yellow-700 transition items-center gap-1 shadow-sm cursor-pointer whitespace-nowrap" title="実績一覧・見た目コスメ設定">
+        <span>実績</span>
+      </button>
+
+      <button id="btn-open-ohta-doc" class="hidden md:flex px-2.5 py-1 text-xs font-semibold rounded bg-emerald-900/80 hover:bg-emerald-800 text-emerald-200 border border-emerald-700 transition items-center gap-1 cursor-pointer whitespace-nowrap">
         <span>原典文書</span>
       </button>
 
-      <button id="btn-open-manual-top" class="px-2.5 py-1 text-xs font-semibold rounded bg-blue-900/80 hover:bg-blue-800 text-blue-200 border border-blue-700 transition flex items-center gap-1 cursor-pointer">
-        <span>簡易操作手引き</span>
+      <button id="btn-open-manual-top" class="hidden sm:flex px-2.5 py-1 text-xs font-semibold rounded bg-blue-900/80 hover:bg-blue-800 text-blue-200 border border-blue-700 transition items-center gap-1 cursor-pointer whitespace-nowrap">
+        <span>手引き</span>
       </button>
 
-      <button id="btn-toggle-vpad" class="px-2 py-1 text-xs font-semibold rounded bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700 transition flex items-center gap-1 cursor-pointer">
+      <button id="btn-toggle-inventory" class="lg:hidden px-1.5 sm:px-2 py-1 text-[11px] sm:text-xs font-semibold rounded bg-amber-950/90 hover:bg-amber-900 text-amber-200 border border-amber-700/80 transition flex items-center gap-1 cursor-pointer whitespace-nowrap">
+        <span>持物</span>
+      </button>
+
+      <button id="btn-toggle-vpad" class="px-1.5 sm:px-2 py-1 text-[11px] sm:text-xs font-semibold rounded bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700 transition flex items-center gap-1 cursor-pointer whitespace-nowrap">
         <span>パッド</span>
       </button>
 
-      <a href="https://github.com/jam648/web-rogue-clone2" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 text-xs font-semibold rounded bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700 transition flex items-center gap-1 shadow-sm cursor-pointer" title="GitHub Repository">
+      <a href="https://github.com/jam648/web-rogue-clone2" target="_blank" rel="noopener noreferrer" class="hidden lg:flex px-2.5 py-1 text-xs font-semibold rounded bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700 transition items-center gap-1 shadow-sm cursor-pointer whitespace-nowrap" title="GitHub Repository">
         <span>GitHub</span>
       </a>
 
-      <button id="btn-open-sidebar" class="px-2.5 py-1 text-xs font-semibold rounded bg-amber-900 hover:bg-amber-800 text-amber-200 border border-amber-700 transition flex items-center gap-1.5 shadow-sm cursor-pointer">
+      <button id="btn-open-sidebar" class="px-1.5 sm:px-2.5 py-1 text-[11px] sm:text-xs font-semibold rounded bg-amber-900 hover:bg-amber-800 text-amber-200 border border-amber-700 transition flex items-center gap-1 shadow-sm cursor-pointer whitespace-nowrap">
         <span>メニュー</span>
       </button>
     </div>
   </header>
 
-  <!-- Main Game Workspace -->
-  <main class="flex-1 relative flex items-center justify-center p-2 bg-[#08090e] overflow-hidden">
-    <!-- Game Canvas Wrapper with aspect ratio keeper -->
-    <div id="canvas-container" class="relative max-w-full max-h-full flex items-center justify-center shadow-2xl rounded overflow-hidden border border-gray-800/80 bg-black">
-      <canvas id="game-canvas" width="1280" height="768" class="block"></canvas>
+  <!-- Hidden input to capture keystrokes during gameplay and bypass Vimium/Surfingkeys-style extensions -->
+  <input id="key-capture-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-hidden="true" tabindex="-1" class="fixed top-0 left-0 w-px h-px opacity-0 pointer-events-none" />
+
+  <!-- Main Game Workspace (Flex Column: HUD + [Canvas + Inventory] + Docked Log + Docked Virtual Pad) -->
+  <main class="flex-1 min-h-0 flex flex-col items-center bg-[#08090e] overflow-hidden relative">
+    <!-- Modern Compact Status HUD (mirrors Row 23 with visual HP bar & status pills) -->
+    <div id="modern-status-hud" class="hidden w-full shrink-0 bg-gray-900/95 border-b border-gray-800/90 px-1.5 sm:px-2.5 py-1 flex flex-wrap items-center justify-center sm:justify-start gap-x-1.5 sm:gap-x-3 gap-y-0.5 text-[10px] sm:text-[11px] font-mono z-10">
+      <span id="hud-floor" class="px-1.5 py-0.5 rounded bg-indigo-950 text-indigo-200 border border-indigo-700/70 font-bold">B1F</span>
+      <div class="flex items-center gap-1 sm:gap-1.5">
+        <span class="text-gray-400 text-[9px] sm:text-[10px]">HP</span>
+        <div class="w-12 sm:w-28 h-2 sm:h-2.5 rounded-full bg-gray-800 border border-gray-700 overflow-hidden">
+          <div id="hud-hp-fill" class="h-full bg-emerald-500 transition-all duration-200" style="width: 100%"></div>
+        </div>
+        <span id="hud-hp-text" class="text-emerald-300 font-bold">12/12</span>
+      </div>
+      <span class="text-amber-300"><span id="hud-label-gold-lg" class="hidden sm:inline">金塊 </span><span id="hud-label-gold-sm" class="sm:hidden">金</span><b id="hud-gold">0</b></span>
+      <span class="text-orange-300"><span id="hud-label-str-lg" class="hidden sm:inline">強さ </span><span id="hud-label-str-sm" class="sm:hidden">強</span><b id="hud-str">16/16</b></span>
+      <span class="text-sky-300"><span id="hud-label-ac-lg" class="hidden sm:inline">守備 </span><span id="hud-label-ac-sm" class="sm:hidden">守</span><b id="hud-ac">4</b></span>
+      <span id="hud-lv" class="text-violet-300 font-semibold">Lv.1 (0)</span>
+      <div id="hud-condition" class="hidden flex items-center gap-1 flex-wrap"></div>
     </div>
 
-    <!-- Mobile / On-screen Virtual Pad Overlay -->
-    <div id="virtual-pad" class="absolute bottom-3 left-2 right-2 flex justify-between items-end pointer-events-none z-20 transition-all duration-300 select-none">
+    <!-- Horizontal Workspace: [Canvas + Mobile Quick Bar + Snug Message Log] + Always-visible Full-Height Inventory Sidebar -->
+    <div class="flex-1 min-h-0 w-full flex overflow-hidden relative">
+      <!-- Left Column: Full-stage Canvas + Mobile Tap Quick Bar + Compact Message Log -->
+      <div id="left-stage-column" class="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">
+        <!-- Game Canvas Wrapper (also anchors floating Aim/Prompt banners centered over the stage) -->
+        <div id="canvas-container" class="relative flex-1 min-h-0 w-full flex items-center justify-center p-1 overflow-hidden">
+          <!-- Floating Aiming Banner for Throw (t) / Zap (z) -->
+          <div id="aim-banner" class="hidden absolute top-2 left-1/2 -translate-x-1/2 z-30 px-3 py-1.5 rounded-lg bg-violet-950/95 border border-violet-500/90 shadow-2xl flex items-center gap-2 text-xs text-violet-100 font-mono max-w-[94%] flex-wrap justify-center">
+            <span id="aim-banner-text">方向をクリックして発動</span>
+            <button id="btn-cancel-aim" type="button" class="px-2 py-0.5 rounded bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-600 cursor-pointer">
+              取消 (Esc)
+            </button>
+          </div>
+
+          <!-- Floating Prompt Answer Banner for C sub-prompts (direction / pack / hand / yesno / more) -->
+          <div id="prompt-banner" class="hidden absolute top-2 left-1/2 -translate-x-1/2 z-30 px-3 py-1.5 rounded-lg bg-teal-950/95 border border-teal-500/90 shadow-2xl flex items-center gap-2 text-xs text-teal-100 font-mono max-w-[94%] flex-wrap justify-center">
+            <span id="prompt-banner-text">入力待ち</span>
+            <div id="prompt-banner-actions" class="flex items-center gap-1.5"></div>
+          </div>
+
+          <div class="relative inline-block">
+            <canvas id="game-canvas" width="1920" height="948" class="block shadow-2xl rounded border border-gray-800/80 bg-black cursor-pointer"></canvas>
+            <div id="low-hp-overlay" class="hidden absolute inset-0 rounded pointer-events-none border-2 low-hp-vignette"></div>
+          </div>
+        </div>
+
+        <!-- Mobile Tap-First Quick Action Bar (visible on < lg screens for effortless 1-thumb play) -->
+        <div id="mobile-quick-bar" class="lg:hidden shrink-0 w-full bg-gray-900/95 border-t border-gray-800/90 px-1.5 py-1 flex items-center gap-1 text-[11px] font-bold z-10">
+          <button id="mob-quick-pickup" type="button" class="flex-1 py-1.5 rounded bg-green-950/90 active:bg-green-800 text-green-200 border border-green-800/70 cursor-pointer">拾う</button>
+          <button id="mob-quick-search" type="button" class="flex-1 py-1.5 rounded bg-blue-950/90 active:bg-blue-800 text-blue-200 border border-blue-800/70 cursor-pointer">探索</button>
+          <button id="mob-quick-rest" type="button" class="flex-1 py-1.5 rounded bg-amber-950/90 active:bg-amber-800 text-amber-200 border border-amber-800/70 cursor-pointer">休む</button>
+          <button id="mob-quick-descend" type="button" class="flex-1 py-1.5 rounded bg-indigo-950/90 active:bg-indigo-800 text-indigo-200 border border-indigo-800/70 cursor-pointer">降り</button>
+          <button id="mob-quick-camera" type="button" class="flex-1 py-1.5 rounded bg-violet-950/90 active:bg-violet-800 text-violet-200 border border-violet-800/70 cursor-pointer">追従</button>
+          <button id="mob-quick-inventory" type="button" class="flex-1 py-1.5 rounded bg-amber-900/90 active:bg-amber-700 text-amber-100 border border-amber-600/80 cursor-pointer">持物<span id="mob-inv-count" class="ml-0.5 text-[10px] opacity-80"></span></button>
+          <button id="mob-quick-more" type="button" class="hidden flex-1 py-1.5 rounded bg-amber-500 active:bg-amber-400 text-gray-950 border border-amber-300 font-bold cursor-pointer">次へ進む (Space)</button>
+        </div>
+
+        <!-- Message Log History Panel (Compact bar by default so game canvas stays large) -->
+        <div id="message-log-panel" data-expanded="false" class="shrink-0 h-[82px] w-full border-t border-gray-800/90 bg-gray-950/95 px-2.5 py-1 z-10 flex flex-col overflow-hidden transition-[height] duration-150">
+          <div class="flex-1 min-h-0 flex flex-col gap-0.5">
+            <div class="flex items-center justify-between text-[10px] text-gray-400 font-mono shrink-0">
+              <span id="message-log-title" class="text-amber-400/90 font-bold tracking-wider">メッセージ履歴 (LOG)</span>
+              <div class="flex items-center gap-2">
+                <button id="btn-toggle-log-expand" class="px-1.5 py-0.5 rounded bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700 cursor-pointer">
+                  履歴を広げる ▲
+                </button>
+                <button id="btn-clear-log" class="px-1.5 py-0.5 rounded bg-gray-900 hover:bg-gray-800 text-gray-400 border border-gray-800 cursor-pointer">
+                  クリア
+                </button>
+              </div>
+            </div>
+            <div id="message-log-list" class="flex-1 min-h-0 overflow-y-auto space-y-0.5 pr-1 transition-all">
+              <div class="text-gray-500 text-[11px] font-mono">まだメッセージ履歴はありません。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mobile Inventory Drawer Overlay -->
+      <div id="inventory-drawer-overlay" class="hidden fixed inset-0 bg-black/60 z-30 lg:hidden"></div>
+
+      <!-- Modern Clickable Inventory Panel (Always visible on lg+, slide-over drawer on mobile) -->
+      <aside id="inventory-panel" class="fixed top-12 right-0 bottom-0 w-72 bg-gray-950/95 border-l border-gray-800 shadow-2xl z-40 transform translate-x-full transition-transform duration-200 flex flex-col lg:static lg:translate-x-0 lg:w-60 xl:w-64 lg:z-10 lg:shrink-0 lg:shadow-none">
+        <div class="px-2.5 py-2 border-b border-gray-800 flex items-center justify-between shrink-0 bg-gray-900/90">
+          <div class="flex items-center gap-1.5 font-mono">
+            <span id="inv-panel-title" class="text-xs font-bold text-amber-400">持ち物</span>
+            <span id="inventory-count" class="text-[10px] px-1.5 py-0.5 rounded bg-gray-800 text-gray-300 border border-gray-700">0/24</span>
+            <span id="inventory-busy-badge" class="hidden text-[10px] px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-700/80">入力待ち中</span>
+          </div>
+          <button id="btn-close-inventory" type="button" class="lg:hidden text-gray-400 hover:text-white px-1 text-sm cursor-pointer">✕</button>
+        </div>
+
+        <!-- Quick Context Actions -->
+        <div class="grid grid-cols-4 gap-1 p-1.5 border-b border-gray-800/90 bg-gray-900/50 shrink-0 text-[10px] font-bold">
+          <button id="inv-quick-pickup" type="button" class="py-1 rounded bg-green-950/80 hover:bg-green-900 text-green-200 border border-green-800/70 cursor-pointer" title="足元の品物を拾う (,)">拾う</button>
+          <button id="inv-quick-search" type="button" class="py-1 rounded bg-blue-950/80 hover:bg-blue-900 text-blue-200 border border-blue-800/70 cursor-pointer" title="周囲を探索 (s)">探索</button>
+          <button id="inv-quick-rest" type="button" class="py-1 rounded bg-amber-950/80 hover:bg-amber-900 text-amber-200 border border-amber-800/70 cursor-pointer" title="1ターン休む (.)">休む</button>
+          <button id="inv-quick-descend" type="button" class="py-1 rounded bg-indigo-950/80 hover:bg-indigo-900 text-indigo-200 border border-indigo-800/70 cursor-pointer" title="階段を降りる (>)">降り</button>
+        </div>
+
+        <!-- Scrollable Item List -->
+        <div id="inventory-list" class="flex-1 min-h-0 overflow-y-auto p-1.5 space-y-1.5">
+          <div class="p-4 text-center text-gray-500 text-xs font-mono">
+            持ち物はありません
+          </div>
+        </div>
+
+        <div id="inv-panel-hint" class="px-2 py-1 border-t border-gray-800/90 text-[10px] text-gray-500 font-mono shrink-0">
+          地面クリックで自動移動 / 敵隣接クリックで攻撃
+        </div>
+      </aside>
+    </div>
+
+    <!-- Mobile / On-screen Virtual Pad (Docked below canvas so it never obscures gameplay) -->
+    <div id="virtual-pad" class="hidden w-full shrink-0 border-t border-gray-800 bg-gray-950/95 px-2 py-2 justify-between items-end gap-2 z-20 select-none">
       <!-- Left: D-Pad & Fast Run Modifiers -->
-      <div class="pointer-events-auto flex flex-col gap-1.5 bg-gray-900/90 p-2 rounded-2xl border border-gray-700/80 shadow-2xl backdrop-blur-md">
-        <!-- Top Toolbar over D-Pad: Fast Run Toggle & Actions -->
-        <div class="flex items-center justify-between gap-1 mb-0.5">
+      <div class="flex flex-col gap-1.5 bg-gray-900/95 p-1.5 sm:p-2 rounded-xl border border-gray-700/80 shadow-lg">
+        <div class="flex items-center justify-between gap-1">
           <button id="vpad-toggle-run" class="flex-1 py-1 px-1.5 bg-gray-800 hover:bg-gray-700 active:bg-amber-600 rounded text-[11px] font-bold text-gray-300 transition-colors border border-gray-700 cursor-pointer">走る (OFF)</button>
           <button data-key="f" class="vpad-btn flex-1 py-1 px-1.5 bg-red-950/80 hover:bg-red-900 active:bg-red-700 rounded text-[11px] font-bold text-red-300 border border-red-800/60 cursor-pointer">戦う (f)</button>
           <button data-key="m" class="vpad-btn flex-1 py-1 px-1.5 bg-teal-950/80 hover:bg-teal-900 active:bg-teal-700 rounded text-[11px] font-bold text-teal-300 border border-teal-800/60 cursor-pointer">乗る (m)</button>
         </div>
 
-        <!-- 8-way D-Pad -->
         <div class="grid grid-cols-3 gap-1">
-          <button data-key="y" data-run-key="Y" class="vpad-dir-btn w-11 h-11 sm:w-12 sm:h-12 bg-gray-800 hover:bg-gray-700 active:bg-amber-600 rounded-lg text-lg font-bold text-gray-200 shadow font-mono flex items-center justify-center cursor-pointer">↖</button>
-          <button data-key="k" data-run-key="K" class="vpad-dir-btn w-11 h-11 sm:w-12 sm:h-12 bg-gray-800 hover:bg-gray-700 active:bg-amber-600 rounded-lg text-lg font-bold text-gray-200 shadow font-mono flex items-center justify-center cursor-pointer">↑</button>
-          <button data-key="u" data-run-key="U" class="vpad-dir-btn w-11 h-11 sm:w-12 sm:h-12 bg-gray-800 hover:bg-gray-700 active:bg-amber-600 rounded-lg text-lg font-bold text-gray-200 shadow font-mono flex items-center justify-center cursor-pointer">↗</button>
-          <button data-key="h" data-run-key="H" class="vpad-dir-btn w-11 h-11 sm:w-12 sm:h-12 bg-gray-800 hover:bg-gray-700 active:bg-amber-600 rounded-lg text-lg font-bold text-gray-200 shadow font-mono flex items-center justify-center cursor-pointer">←</button>
-          <button data-key="." class="vpad-btn w-11 h-11 sm:w-12 sm:h-12 bg-amber-950/70 hover:bg-amber-900/90 active:bg-amber-600 rounded-lg text-xs font-bold text-amber-300 shadow flex items-center justify-center border border-amber-800/50 cursor-pointer">休 (.)</button>
-          <button data-key="l" data-run-key="L" class="vpad-dir-btn w-11 h-11 sm:w-12 sm:h-12 bg-gray-800 hover:bg-gray-700 active:bg-amber-600 rounded-lg text-lg font-bold text-gray-200 shadow font-mono flex items-center justify-center cursor-pointer">→</button>
-          <button data-key="b" data-run-key="B" class="vpad-dir-btn w-11 h-11 sm:w-12 sm:h-12 bg-gray-800 hover:bg-gray-700 active:bg-amber-600 rounded-lg text-lg font-bold text-gray-200 shadow font-mono flex items-center justify-center cursor-pointer">↙</button>
-          <button data-key="j" data-run-key="J" class="vpad-dir-btn w-11 h-11 sm:w-12 sm:h-12 bg-gray-800 hover:bg-gray-700 active:bg-amber-600 rounded-lg text-lg font-bold text-gray-200 shadow font-mono flex items-center justify-center cursor-pointer">↓</button>
-          <button data-key="n" data-run-key="N" class="vpad-dir-btn w-11 h-11 sm:w-12 sm:h-12 bg-gray-800 hover:bg-gray-700 active:bg-amber-600 rounded-lg text-lg font-bold text-gray-200 shadow font-mono flex items-center justify-center cursor-pointer">↘</button>
+          <button data-key="y" data-run-key="Y" class="vpad-dir-btn w-10 h-10 sm:w-11 sm:h-11 bg-gray-800 hover:bg-gray-700 active:bg-amber-600 rounded-lg text-base sm:text-lg font-bold text-gray-200 shadow font-mono flex items-center justify-center cursor-pointer">↖</button>
+          <button data-key="k" data-run-key="K" class="vpad-dir-btn w-10 h-10 sm:w-11 sm:h-11 bg-gray-800 hover:bg-gray-700 active:bg-amber-600 rounded-lg text-base sm:text-lg font-bold text-gray-200 shadow font-mono flex items-center justify-center cursor-pointer">↑</button>
+          <button data-key="u" data-run-key="U" class="vpad-dir-btn w-10 h-10 sm:w-11 sm:h-11 bg-gray-800 hover:bg-gray-700 active:bg-amber-600 rounded-lg text-base sm:text-lg font-bold text-gray-200 shadow font-mono flex items-center justify-center cursor-pointer">↗</button>
+          <button data-key="h" data-run-key="H" class="vpad-dir-btn w-10 h-10 sm:w-11 sm:h-11 bg-gray-800 hover:bg-gray-700 active:bg-amber-600 rounded-lg text-base sm:text-lg font-bold text-gray-200 shadow font-mono flex items-center justify-center cursor-pointer">←</button>
+          <button data-key="." class="vpad-btn w-10 h-10 sm:w-11 sm:h-11 bg-amber-950/70 hover:bg-amber-900/90 active:bg-amber-600 rounded-lg text-xs font-bold text-amber-300 shadow flex items-center justify-center border border-amber-800/50 cursor-pointer">休 (.)</button>
+          <button data-key="l" data-run-key="L" class="vpad-dir-btn w-10 h-10 sm:w-11 sm:h-11 bg-gray-800 hover:bg-gray-700 active:bg-amber-600 rounded-lg text-base sm:text-lg font-bold text-gray-200 shadow font-mono flex items-center justify-center cursor-pointer">→</button>
+          <button data-key="b" data-run-key="B" class="vpad-dir-btn w-10 h-10 sm:w-11 sm:h-11 bg-gray-800 hover:bg-gray-700 active:bg-amber-600 rounded-lg text-base sm:text-lg font-bold text-gray-200 shadow font-mono flex items-center justify-center cursor-pointer">↙</button>
+          <button data-key="j" data-run-key="J" class="vpad-dir-btn w-10 h-10 sm:w-11 sm:h-11 bg-gray-800 hover:bg-gray-700 active:bg-amber-600 rounded-lg text-base sm:text-lg font-bold text-gray-200 shadow font-mono flex items-center justify-center cursor-pointer">↓</button>
+          <button data-key="n" data-run-key="N" class="vpad-dir-btn w-10 h-10 sm:w-11 sm:h-11 bg-gray-800 hover:bg-gray-700 active:bg-amber-600 rounded-lg text-base sm:text-lg font-bold text-gray-200 shadow font-mono flex items-center justify-center cursor-pointer">↘</button>
         </div>
       </div>
 
       <!-- Center: Universal Confirm / Cancel / Stair -->
-      <div class="pointer-events-auto flex flex-col gap-1.5 bg-gray-900/90 p-1.5 rounded-2xl border border-gray-700/80 shadow-2xl backdrop-blur-md mb-1 hidden md:flex">
+      <div class="hidden md:flex flex-col gap-1.5 bg-gray-900/95 p-1.5 rounded-xl border border-gray-700/80 shadow-lg">
         <div class="flex gap-1">
           <button data-key=" " class="vpad-btn px-2.5 py-1.5 bg-amber-600 hover:bg-amber-500 active:bg-amber-400 rounded-lg text-xs font-bold text-gray-950 shadow cursor-pointer">進む (Space)</button>
           <button data-key="0o33" class="vpad-btn px-2 py-1.5 bg-gray-800 hover:bg-gray-700 active:bg-gray-600 rounded-lg text-xs font-bold text-gray-300 shadow cursor-pointer border border-gray-700">取消 (Esc)</button>
@@ -92,9 +232,8 @@
       </div>
 
       <!-- Right: Action Palettes & Tabs -->
-      <div class="pointer-events-auto flex flex-col gap-1.5 bg-gray-900/90 p-2 rounded-2xl border border-gray-700/80 shadow-2xl backdrop-blur-md w-60 sm:w-64">
-        <!-- Tabs -->
-        <div class="flex gap-1 border-b border-gray-700/60 pb-1.5">
+      <div class="flex flex-col gap-1.5 bg-gray-900/95 p-1.5 sm:p-2 rounded-xl border border-gray-700/80 shadow-lg w-56 sm:w-64">
+        <div class="flex gap-1 border-b border-gray-700/60 pb-1">
           <button id="vpad-tab-main" class="vpad-tab flex-1 py-1 rounded text-[11px] font-bold bg-indigo-600 text-white cursor-pointer transition-colors" data-panel="vpad-panel-main">基本</button>
           <button id="vpad-tab-use" class="vpad-tab flex-1 py-1 rounded text-[11px] font-bold bg-gray-800 text-gray-300 hover:bg-gray-700 cursor-pointer transition-colors" data-panel="vpad-panel-use">使う</button>
           <button id="vpad-tab-equip" class="vpad-tab flex-1 py-1 rounded text-[11px] font-bold bg-gray-800 text-gray-300 hover:bg-gray-700 cursor-pointer transition-colors" data-panel="vpad-panel-equip">装備</button>
@@ -102,99 +241,110 @@
           <button id="vpad-tab-abc" class="vpad-tab flex-1 py-1 rounded text-[11px] font-bold bg-gray-800 text-gray-300 hover:bg-gray-700 cursor-pointer transition-colors" data-panel="vpad-panel-abc">A-Z</button>
         </div>
 
-        <!-- Tab Panel: Main (基本) -->
         <div id="vpad-panel-main" class="vpad-panel grid grid-cols-2 gap-1.5">
-          <button data-key="s" class="vpad-btn px-2 py-2 bg-blue-900/80 hover:bg-blue-800 active:bg-blue-600 rounded-lg text-xs font-bold text-blue-200 shadow border border-blue-700/50 cursor-pointer">探索 (s)</button>
-          <button data-key="," class="vpad-btn px-2 py-2 bg-green-900/80 hover:bg-green-800 active:bg-green-600 rounded-lg text-xs font-bold text-green-200 shadow border border-green-700/50 cursor-pointer">拾う (,)</button>
-          <button data-key="i" class="vpad-btn px-2 py-2 bg-purple-900/80 hover:bg-purple-800 active:bg-purple-600 rounded-lg text-xs font-bold text-purple-200 shadow border border-purple-700/50 cursor-pointer">持物 (i)</button>
-          <button data-key=" " class="vpad-btn px-2 py-2 bg-amber-600 hover:bg-amber-500 active:bg-amber-400 rounded-lg text-xs font-bold text-gray-950 shadow border border-amber-500 cursor-pointer">決定 (Space)</button>
-          <button data-key="0o33" class="vpad-btn px-2 py-2 bg-gray-800 hover:bg-gray-700 active:bg-gray-600 rounded-lg text-xs font-bold text-gray-300 shadow border border-gray-700 cursor-pointer">取消 (Esc)</button>
-          <button data-key=">" class="vpad-btn px-2 py-2 bg-amber-950/80 hover:bg-amber-900 active:bg-amber-700 rounded-lg text-xs font-bold text-amber-300 shadow border border-amber-800/60 cursor-pointer">降り (>)</button>
+          <button data-key="s" class="vpad-btn px-2 py-1.5 bg-blue-900/80 hover:bg-blue-800 active:bg-blue-600 rounded-lg text-xs font-bold text-blue-200 shadow border border-blue-700/50 cursor-pointer">探索 (s)</button>
+          <button data-key="," class="vpad-btn px-2 py-1.5 bg-green-900/80 hover:bg-green-800 active:bg-green-600 rounded-lg text-xs font-bold text-green-200 shadow border border-green-700/50 cursor-pointer">拾う (,)</button>
+          <button data-key="i" class="vpad-btn px-2 py-1.5 bg-purple-900/80 hover:bg-purple-800 active:bg-purple-600 rounded-lg text-xs font-bold text-purple-200 shadow border border-purple-700/50 cursor-pointer">持物 (i)</button>
+          <button data-key=" " class="vpad-btn px-2 py-1.5 bg-amber-600 hover:bg-amber-500 active:bg-amber-400 rounded-lg text-xs font-bold text-gray-950 shadow border border-amber-500 cursor-pointer">決定 (Space)</button>
+          <button data-key="0o33" class="vpad-btn px-2 py-1.5 bg-gray-800 hover:bg-gray-700 active:bg-gray-600 rounded-lg text-xs font-bold text-gray-300 shadow border border-gray-700 cursor-pointer">取消 (Esc)</button>
+          <button data-key=">" class="vpad-btn px-2 py-1.5 bg-amber-950/80 hover:bg-amber-900 active:bg-amber-700 rounded-lg text-xs font-bold text-amber-300 shadow border border-amber-800/60 cursor-pointer">降り (&gt;)</button>
         </div>
 
-        <!-- Tab Panel: Use (使う) -->
         <div id="vpad-panel-use" class="vpad-panel hidden grid grid-cols-2 gap-1.5">
-          <button data-key="e" class="vpad-btn px-2 py-2 bg-orange-900/80 hover:bg-orange-800 active:bg-orange-600 rounded-lg text-xs font-bold text-orange-200 shadow border border-orange-700/50 cursor-pointer">食べる (e)</button>
-          <button data-key="q" class="vpad-btn px-2 py-2 bg-cyan-900/80 hover:bg-cyan-800 active:bg-cyan-600 rounded-lg text-xs font-bold text-cyan-200 shadow border border-cyan-700/50 cursor-pointer">飲む (q)</button>
-          <button data-key="r" class="vpad-btn px-2 py-2 bg-amber-900/80 hover:bg-amber-800 active:bg-amber-600 rounded-lg text-xs font-bold text-amber-200 shadow border border-amber-700/50 cursor-pointer">読む (r)</button>
-          <button data-key="z" class="vpad-btn px-2 py-2 bg-violet-900/80 hover:bg-violet-800 active:bg-violet-600 rounded-lg text-xs font-bold text-violet-200 shadow border border-violet-700/50 cursor-pointer">杖を振る (z)</button>
-          <button data-key="t" class="vpad-btn px-2 py-2 bg-rose-900/80 hover:bg-rose-800 active:bg-rose-600 rounded-lg text-xs font-bold text-rose-200 shadow border border-rose-700/50 cursor-pointer">投げる (t)</button>
-          <button data-key="d" class="vpad-btn px-2 py-2 bg-stone-800 hover:bg-stone-700 active:bg-stone-600 rounded-lg text-xs font-bold text-stone-300 shadow border border-stone-600 cursor-pointer">置く (d)</button>
+          <button data-key="e" class="vpad-btn px-2 py-1.5 bg-orange-900/80 hover:bg-orange-800 active:bg-orange-600 rounded-lg text-xs font-bold text-orange-200 shadow border border-orange-700/50 cursor-pointer">食べる (e)</button>
+          <button data-key="q" class="vpad-btn px-2 py-1.5 bg-cyan-900/80 hover:bg-cyan-800 active:bg-cyan-600 rounded-lg text-xs font-bold text-cyan-200 shadow border border-cyan-700/50 cursor-pointer">飲む (q)</button>
+          <button data-key="r" class="vpad-btn px-2 py-1.5 bg-amber-900/80 hover:bg-amber-800 active:bg-amber-600 rounded-lg text-xs font-bold text-amber-200 shadow border border-amber-700/50 cursor-pointer">読む (r)</button>
+          <button data-key="z" class="vpad-btn px-2 py-1.5 bg-violet-900/80 hover:bg-violet-800 active:bg-violet-600 rounded-lg text-xs font-bold text-violet-200 shadow border border-violet-700/50 cursor-pointer">杖を振る (z)</button>
+          <button data-key="t" class="vpad-btn px-2 py-1.5 bg-rose-900/80 hover:bg-rose-800 active:bg-rose-600 rounded-lg text-xs font-bold text-rose-200 shadow border border-rose-700/50 cursor-pointer">投げる (t)</button>
+          <button data-key="d" class="vpad-btn px-2 py-1.5 bg-stone-800 hover:bg-stone-700 active:bg-stone-600 rounded-lg text-xs font-bold text-stone-300 shadow border border-stone-600 cursor-pointer">置く (d)</button>
         </div>
 
-        <!-- Tab Panel: Equip (装備) -->
         <div id="vpad-panel-equip" class="vpad-panel hidden grid grid-cols-2 gap-1.5">
-          <button data-key="w" class="vpad-btn px-2 py-2 bg-indigo-900/80 hover:bg-indigo-800 active:bg-indigo-600 rounded-lg text-xs font-bold text-indigo-200 shadow border border-indigo-700/50 cursor-pointer">武器装備 (w)</button>
-          <button data-key="W" class="vpad-btn px-2 py-2 bg-blue-900/80 hover:bg-blue-800 active:bg-blue-600 rounded-lg text-xs font-bold text-blue-200 shadow border border-blue-700/50 cursor-pointer">鎧を着る (W)</button>
-          <button data-key="T" class="vpad-btn px-2 py-2 bg-slate-800 hover:bg-slate-700 active:bg-slate-600 rounded-lg text-xs font-bold text-slate-300 shadow border border-slate-700 cursor-pointer">鎧を脱ぐ (T)</button>
-          <button data-key="P" class="vpad-btn px-2 py-2 bg-emerald-900/80 hover:bg-emerald-800 active:bg-emerald-600 rounded-lg text-xs font-bold text-emerald-200 shadow border border-emerald-700/50 cursor-pointer">指輪装着 (P)</button>
-          <button data-key="R" class="vpad-btn px-2 py-2 bg-slate-800 hover:bg-slate-700 active:bg-slate-600 rounded-lg text-xs font-bold text-slate-300 shadow border border-slate-700 cursor-pointer">指輪外す (R)</button>
-          <button data-key=")" class="vpad-btn px-2 py-2 bg-zinc-800 hover:bg-zinc-700 active:bg-zinc-600 rounded-lg text-xs font-bold text-zinc-300 shadow border border-zinc-700 cursor-pointer">武器一覧 ())</button>
+          <button data-key="w" class="vpad-btn px-2 py-1.5 bg-indigo-900/80 hover:bg-indigo-800 active:bg-indigo-600 rounded-lg text-xs font-bold text-indigo-200 shadow border border-indigo-700/50 cursor-pointer">武器装備 (w)</button>
+          <button data-key="W" class="vpad-btn px-2 py-1.5 bg-blue-900/80 hover:bg-blue-800 active:bg-blue-600 rounded-lg text-xs font-bold text-blue-200 shadow border border-blue-700/50 cursor-pointer">鎧を着る (W)</button>
+          <button data-key="T" class="vpad-btn px-2 py-1.5 bg-slate-800 hover:bg-slate-700 active:bg-slate-600 rounded-lg text-xs font-bold text-slate-300 shadow border border-slate-700 cursor-pointer">鎧を脱ぐ (T)</button>
+          <button data-key="P" class="vpad-btn px-2 py-1.5 bg-emerald-900/80 hover:bg-emerald-800 active:bg-emerald-600 rounded-lg text-xs font-bold text-emerald-200 shadow border border-emerald-700/50 cursor-pointer">指輪装着 (P)</button>
+          <button data-key="R" class="vpad-btn px-2 py-1.5 bg-slate-800 hover:bg-slate-700 active:bg-slate-600 rounded-lg text-xs font-bold text-slate-300 shadow border border-slate-700 cursor-pointer">指輪外す (R)</button>
+          <button data-key=")" class="vpad-btn px-2 py-1.5 bg-zinc-800 hover:bg-zinc-700 active:bg-zinc-600 rounded-lg text-xs font-bold text-zinc-300 shadow border border-zinc-700 cursor-pointer">武器一覧 ())</button>
         </div>
 
-        <!-- Tab Panel: Info & Misc (情報・他) -->
         <div id="vpad-panel-info" class="vpad-panel hidden grid grid-cols-2 gap-1.5">
-          <button data-key="c" class="vpad-btn px-2 py-2 bg-teal-900/80 hover:bg-teal-800 active:bg-teal-600 rounded-lg text-xs font-bold text-teal-200 shadow border border-teal-700/50 cursor-pointer">名前付 (c)</button>
-          <button data-key="D" class="vpad-btn px-2 py-2 bg-purple-900/80 hover:bg-purple-800 active:bg-purple-600 rounded-lg text-xs font-bold text-purple-200 shadow border border-purple-700/50 cursor-pointer">識別表 (D)</button>
-          <button data-key="S" class="vpad-btn px-2 py-2 bg-amber-900/80 hover:bg-amber-800 active:bg-amber-600 rounded-lg text-xs font-bold text-amber-200 shadow border border-amber-700/50 cursor-pointer">セーブ (S)</button>
-          <button data-key="?" class="vpad-btn px-2 py-2 bg-sky-900/80 hover:bg-sky-800 active:bg-sky-600 rounded-lg text-xs font-bold text-sky-200 shadow border border-sky-700/50 cursor-pointer">ヘルプ (?)</button>
-          <button data-key="Q" class="vpad-btn px-2 py-2 bg-red-950/80 hover:bg-red-900 active:bg-red-700 rounded-lg text-xs font-bold text-red-300 shadow border border-red-800/60 cursor-pointer">終了 (Q)</button>
-          <button data-key="v" class="vpad-btn px-2 py-2 bg-gray-800 hover:bg-gray-700 active:bg-gray-600 rounded-lg text-xs font-bold text-gray-300 shadow border border-gray-700 cursor-pointer">Ver情報 (v)</button>
+          <button data-key="c" class="vpad-btn px-2 py-1.5 bg-teal-900/80 hover:bg-teal-800 active:bg-teal-600 rounded-lg text-xs font-bold text-teal-200 shadow border border-teal-700/50 cursor-pointer">名前付 (c)</button>
+          <button data-key="D" class="vpad-btn px-2 py-1.5 bg-purple-900/80 hover:bg-purple-800 active:bg-purple-600 rounded-lg text-xs font-bold text-purple-200 shadow border border-purple-700/50 cursor-pointer">識別表 (D)</button>
+          <button data-key="S" class="vpad-btn px-2 py-1.5 bg-amber-900/80 hover:bg-amber-800 active:bg-amber-600 rounded-lg text-xs font-bold text-amber-200 shadow border border-amber-700/50 cursor-pointer">セーブ (S)</button>
+          <button data-key="?" class="vpad-btn px-2 py-1.5 bg-sky-900/80 hover:bg-sky-800 active:bg-sky-600 rounded-lg text-xs font-bold text-sky-200 shadow border border-sky-700/50 cursor-pointer">ヘルプ (?)</button>
+          <button data-key="Q" class="vpad-btn px-2 py-1.5 bg-red-950/80 hover:bg-red-900 active:bg-red-700 rounded-lg text-xs font-bold text-red-300 shadow border border-red-800/60 cursor-pointer">終了 (Q)</button>
+          <button data-key="v" class="vpad-btn px-2 py-1.5 bg-gray-800 hover:bg-gray-700 active:bg-gray-600 rounded-lg text-xs font-bold text-gray-300 shadow border border-gray-700 cursor-pointer">Ver情報 (v)</button>
         </div>
 
-        <!-- Tab Panel: ABC Keyboard (選択キー a-z) -->
-        <div id="vpad-panel-abc" class="vpad-panel hidden grid grid-cols-6 gap-1 max-h-36 overflow-y-auto p-0.5">
-          <!-- a-z buttons -->
-          <button data-key="a" class="vpad-btn p-1.5 bg-gray-800 hover:bg-indigo-700 active:bg-indigo-500 rounded text-xs font-bold text-gray-200 cursor-pointer">a</button>
-          <button data-key="b" class="vpad-btn p-1.5 bg-gray-800 hover:bg-indigo-700 active:bg-indigo-500 rounded text-xs font-bold text-gray-200 cursor-pointer">b</button>
-          <button data-key="c" class="vpad-btn p-1.5 bg-gray-800 hover:bg-indigo-700 active:bg-indigo-500 rounded text-xs font-bold text-gray-200 cursor-pointer">c</button>
-          <button data-key="d" class="vpad-btn p-1.5 bg-gray-800 hover:bg-indigo-700 active:bg-indigo-500 rounded text-xs font-bold text-gray-200 cursor-pointer">d</button>
-          <button data-key="e" class="vpad-btn p-1.5 bg-gray-800 hover:bg-indigo-700 active:bg-indigo-500 rounded text-xs font-bold text-gray-200 cursor-pointer">e</button>
-          <button data-key="f" class="vpad-btn p-1.5 bg-gray-800 hover:bg-indigo-700 active:bg-indigo-500 rounded text-xs font-bold text-gray-200 cursor-pointer">f</button>
-          <button data-key="g" class="vpad-btn p-1.5 bg-gray-800 hover:bg-indigo-700 active:bg-indigo-500 rounded text-xs font-bold text-gray-200 cursor-pointer">g</button>
-          <button data-key="h" class="vpad-btn p-1.5 bg-gray-800 hover:bg-indigo-700 active:bg-indigo-500 rounded text-xs font-bold text-gray-200 cursor-pointer">h</button>
-          <button data-key="i" class="vpad-btn p-1.5 bg-gray-800 hover:bg-indigo-700 active:bg-indigo-500 rounded text-xs font-bold text-gray-200 cursor-pointer">i</button>
-          <button data-key="j" class="vpad-btn p-1.5 bg-gray-800 hover:bg-indigo-700 active:bg-indigo-500 rounded text-xs font-bold text-gray-200 cursor-pointer">j</button>
-          <button data-key="k" class="vpad-btn p-1.5 bg-gray-800 hover:bg-indigo-700 active:bg-indigo-500 rounded text-xs font-bold text-gray-200 cursor-pointer">k</button>
-          <button data-key="l" class="vpad-btn p-1.5 bg-gray-800 hover:bg-indigo-700 active:bg-indigo-500 rounded text-xs font-bold text-gray-200 cursor-pointer">l</button>
-          <button data-key="m" class="vpad-btn p-1.5 bg-gray-800 hover:bg-indigo-700 active:bg-indigo-500 rounded text-xs font-bold text-gray-200 cursor-pointer">m</button>
-          <button data-key="n" class="vpad-btn p-1.5 bg-gray-800 hover:bg-indigo-700 active:bg-indigo-500 rounded text-xs font-bold text-gray-200 cursor-pointer">n</button>
-          <button data-key="o" class="vpad-btn p-1.5 bg-gray-800 hover:bg-indigo-700 active:bg-indigo-500 rounded text-xs font-bold text-gray-200 cursor-pointer">o</button>
-          <button data-key="p" class="vpad-btn p-1.5 bg-gray-800 hover:bg-indigo-700 active:bg-indigo-500 rounded text-xs font-bold text-gray-200 cursor-pointer">p</button>
-          <button data-key="q" class="vpad-btn p-1.5 bg-gray-800 hover:bg-indigo-700 active:bg-indigo-500 rounded text-xs font-bold text-gray-200 cursor-pointer">q</button>
-          <button data-key="r" class="vpad-btn p-1.5 bg-gray-800 hover:bg-indigo-700 active:bg-indigo-500 rounded text-xs font-bold text-gray-200 cursor-pointer">r</button>
-          <button data-key="s" class="vpad-btn p-1.5 bg-gray-800 hover:bg-indigo-700 active:bg-indigo-500 rounded text-xs font-bold text-gray-200 cursor-pointer">s</button>
-          <button data-key="t" class="vpad-btn p-1.5 bg-gray-800 hover:bg-indigo-700 active:bg-indigo-500 rounded text-xs font-bold text-gray-200 cursor-pointer">t</button>
-          <button data-key="u" class="vpad-btn p-1.5 bg-gray-800 hover:bg-indigo-700 active:bg-indigo-500 rounded text-xs font-bold text-gray-200 cursor-pointer">u</button>
-          <button data-key="v" class="vpad-btn p-1.5 bg-gray-800 hover:bg-indigo-700 active:bg-indigo-500 rounded text-xs font-bold text-gray-200 cursor-pointer">v</button>
-          <button data-key="w" class="vpad-btn p-1.5 bg-gray-800 hover:bg-indigo-700 active:bg-indigo-500 rounded text-xs font-bold text-gray-200 cursor-pointer">w</button>
-          <button data-key="x" class="vpad-btn p-1.5 bg-gray-800 hover:bg-indigo-700 active:bg-indigo-500 rounded text-xs font-bold text-gray-200 cursor-pointer">x</button>
-          <button data-key="y" class="vpad-btn p-1.5 bg-gray-800 hover:bg-indigo-700 active:bg-indigo-500 rounded text-xs font-bold text-gray-200 cursor-pointer">y</button>
-          <button data-key="z" class="vpad-btn p-1.5 bg-gray-800 hover:bg-indigo-700 active:bg-indigo-500 rounded text-xs font-bold text-gray-200 cursor-pointer">z</button>
+        <div id="vpad-panel-abc" class="vpad-panel hidden grid grid-cols-6 gap-1 max-h-32 overflow-y-auto p-0.5">
+          <button data-key="a" class="vpad-btn p-1 bg-gray-800 hover:bg-indigo-700 active:bg-indigo-500 rounded text-xs font-bold text-gray-200 cursor-pointer">a</button>
+          <button data-key="b" class="vpad-btn p-1 bg-gray-800 hover:bg-indigo-700 active:bg-indigo-500 rounded text-xs font-bold text-gray-200 cursor-pointer">b</button>
+          <button data-key="c" class="vpad-btn p-1 bg-gray-800 hover:bg-indigo-700 active:bg-indigo-500 rounded text-xs font-bold text-gray-200 cursor-pointer">c</button>
+          <button data-key="d" class="vpad-btn p-1 bg-gray-800 hover:bg-indigo-700 active:bg-indigo-500 rounded text-xs font-bold text-gray-200 cursor-pointer">d</button>
+          <button data-key="e" class="vpad-btn p-1 bg-gray-800 hover:bg-indigo-700 active:bg-indigo-500 rounded text-xs font-bold text-gray-200 cursor-pointer">e</button>
+          <button data-key="f" class="vpad-btn p-1 bg-gray-800 hover:bg-indigo-700 active:bg-indigo-500 rounded text-xs font-bold text-gray-200 cursor-pointer">f</button>
+          <button data-key="g" class="vpad-btn p-1 bg-gray-800 hover:bg-indigo-700 active:bg-indigo-500 rounded text-xs font-bold text-gray-200 cursor-pointer">g</button>
+          <button data-key="h" class="vpad-btn p-1 bg-gray-800 hover:bg-indigo-700 active:bg-indigo-500 rounded text-xs font-bold text-gray-200 cursor-pointer">h</button>
+          <button data-key="i" class="vpad-btn p-1 bg-gray-800 hover:bg-indigo-700 active:bg-indigo-500 rounded text-xs font-bold text-gray-200 cursor-pointer">i</button>
+          <button data-key="j" class="vpad-btn p-1 bg-gray-800 hover:bg-indigo-700 active:bg-indigo-500 rounded text-xs font-bold text-gray-200 cursor-pointer">j</button>
+          <button data-key="k" class="vpad-btn p-1 bg-gray-800 hover:bg-indigo-700 active:bg-indigo-500 rounded text-xs font-bold text-gray-200 cursor-pointer">k</button>
+          <button data-key="l" class="vpad-btn p-1 bg-gray-800 hover:bg-indigo-700 active:bg-indigo-500 rounded text-xs font-bold text-gray-200 cursor-pointer">l</button>
+          <button data-key="m" class="vpad-btn p-1 bg-gray-800 hover:bg-indigo-700 active:bg-indigo-500 rounded text-xs font-bold text-gray-200 cursor-pointer">m</button>
+          <button data-key="n" class="vpad-btn p-1 bg-gray-800 hover:bg-indigo-700 active:bg-indigo-500 rounded text-xs font-bold text-gray-200 cursor-pointer">n</button>
+          <button data-key="o" class="vpad-btn p-1 bg-gray-800 hover:bg-indigo-700 active:bg-indigo-500 rounded text-xs font-bold text-gray-200 cursor-pointer">o</button>
+          <button data-key="p" class="vpad-btn p-1 bg-gray-800 hover:bg-indigo-700 active:bg-indigo-500 rounded text-xs font-bold text-gray-200 cursor-pointer">p</button>
+          <button data-key="q" class="vpad-btn p-1 bg-gray-800 hover:bg-indigo-700 active:bg-indigo-500 rounded text-xs font-bold text-gray-200 cursor-pointer">q</button>
+          <button data-key="r" class="vpad-btn p-1 bg-gray-800 hover:bg-indigo-700 active:bg-indigo-500 rounded text-xs font-bold text-gray-200 cursor-pointer">r</button>
+          <button data-key="s" class="vpad-btn p-1 bg-gray-800 hover:bg-indigo-700 active:bg-indigo-500 rounded text-xs font-bold text-gray-200 cursor-pointer">s</button>
+          <button data-key="t" class="vpad-btn p-1 bg-gray-800 hover:bg-indigo-700 active:bg-indigo-500 rounded text-xs font-bold text-gray-200 cursor-pointer">t</button>
+          <button data-key="u" class="vpad-btn p-1 bg-gray-800 hover:bg-indigo-700 active:bg-indigo-500 rounded text-xs font-bold text-gray-200 cursor-pointer">u</button>
+          <button data-key="v" class="vpad-btn p-1 bg-gray-800 hover:bg-indigo-700 active:bg-indigo-500 rounded text-xs font-bold text-gray-200 cursor-pointer">v</button>
+          <button data-key="w" class="vpad-btn p-1 bg-gray-800 hover:bg-indigo-700 active:bg-indigo-500 rounded text-xs font-bold text-gray-200 cursor-pointer">w</button>
+          <button data-key="x" class="vpad-btn p-1 bg-gray-800 hover:bg-indigo-700 active:bg-indigo-500 rounded text-xs font-bold text-gray-200 cursor-pointer">x</button>
+          <button data-key="y" class="vpad-btn p-1 bg-gray-800 hover:bg-indigo-700 active:bg-indigo-500 rounded text-xs font-bold text-gray-200 cursor-pointer">y</button>
+          <button data-key="z" class="vpad-btn p-1 bg-gray-800 hover:bg-indigo-700 active:bg-indigo-500 rounded text-xs font-bold text-gray-200 cursor-pointer">z</button>
         </div>
-
       </div>
     </div>
   </main>
 
+  <!-- Floating Entity Hover Tooltip -->
+  <div id="entity-tooltip" class="hidden fixed pointer-events-none z-50 max-w-xs px-3 py-2 rounded-lg bg-gray-950/95 border border-amber-700/80 shadow-2xl backdrop-blur-sm"></div>
+
   <!-- Right-Click Drawer Sidebar -->
   <div id="sidebar-overlay" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-30 opacity-0 pointer-events-none transition-opacity duration-300"></div>
   <aside id="sidebar" class="fixed top-0 right-0 h-full w-80 md:w-96 bg-gray-900/95 border-l border-gray-800 shadow-2xl z-40 transform translate-x-full transition-transform duration-300 flex flex-col backdrop-blur-md">
-    <!-- Sidebar Header -->
     <div class="p-4 border-b border-gray-800 flex items-center justify-between">
-      <h2 class="text-lg font-bold text-amber-400">
-        メニュー & 設定
-      </h2>
+      <h2 class="text-lg font-bold text-amber-400">メニュー &amp; 設定</h2>
       <button id="btn-close-sidebar" class="text-gray-400 hover:text-white p-1 rounded-md text-lg cursor-pointer">✕</button>
     </div>
 
-    <!-- Sidebar Scrollable Body -->
     <div class="flex-1 overflow-y-auto p-4 space-y-6 text-sm text-gray-300">
-      
+      <!-- Section: Game Session Controls (Modern-only access to Save / Quit) -->
+      <section class="space-y-2">
+        <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider">冒険の操作</h3>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-sidebar-save" type="button" class="px-3 py-2 rounded-lg bg-amber-950/70 hover:bg-amber-900/80 border border-amber-700/70 text-amber-200 font-semibold text-xs cursor-pointer">
+            中断セーブ (S)
+          </button>
+          <button id="btn-sidebar-quit" type="button" class="px-3 py-2 rounded-lg bg-red-950/70 hover:bg-red-900/80 border border-red-800/70 text-red-200 font-semibold text-xs cursor-pointer">
+            冒険を終了 (Q)
+          </button>
+        </div>
+      </section>
+
       <!-- Section: Display Settings -->
       <section class="space-y-2">
         <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider">画面・表示設定</h3>
         <div class="bg-gray-800/80 p-3 rounded-lg border border-gray-700/60 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <label for="sidebar-select-language" class="shrink-0">言語 / Language</label>
+            <select id="sidebar-select-language" class="bg-gray-900 border border-gray-700 rounded px-2 py-1 text-xs text-gray-200 max-w-[175px] cursor-pointer">
+              <option value="ja">日本語 (Japanese)</option>
+              <option value="en">English (Original)</option>
+            </select>
+          </div>
           <div class="flex items-center justify-between">
             <span>描画モード</span>
             <button id="sidebar-toggle-render-mode" class="px-2.5 py-1 text-xs rounded bg-indigo-900 text-indigo-200 border border-indigo-700 cursor-pointer">
@@ -202,15 +352,72 @@
             </button>
           </div>
           <div class="flex items-center justify-between">
+            <span>モダン視点</span>
+            <button id="sidebar-toggle-camera-mode" class="px-2.5 py-1 text-xs rounded bg-violet-900 text-violet-200 border border-violet-700 cursor-pointer">
+              全体表示
+            </button>
+          </div>
+          <div class="flex items-center justify-between">
+            <span>モンスター文字バッジ (A-Z)</span>
+            <input type="checkbox" id="sidebar-check-monster-letters" checked class="rounded bg-gray-700 border-gray-600 text-amber-500 focus:ring-0 cursor-pointer" />
+          </div>
+          <div class="flex items-center justify-between">
+            <span>メッセージ履歴表示</span>
+            <input type="checkbox" id="sidebar-check-message-log" checked class="rounded bg-gray-700 border-gray-600 text-amber-500 focus:ring-0 cursor-pointer" />
+          </div>
+          <div class="flex items-center justify-between">
             <span>仮想パッド表示</span>
             <input type="checkbox" id="sidebar-check-vpad" class="rounded bg-gray-700 border-gray-600 text-amber-500 focus:ring-0 cursor-pointer" />
+          </div>
+          <div class="flex items-center justify-between">
+            <span title="非表示入力欄にフォーカスして Vimium / Surfingkeys 等の誤反応を防ぎます">Vim系拡張回避 (PC)</span>
+            <input type="checkbox" id="sidebar-check-avoid-vim" class="rounded bg-gray-700 border-gray-600 text-amber-500 focus:ring-0 cursor-pointer" />
+          </div>
+          <div class="flex items-center justify-between">
+            <span>効果音 (SE)</span>
+            <input type="checkbox" id="sidebar-check-se" checked class="rounded bg-gray-700 border-gray-600 text-amber-500 focus:ring-0 cursor-pointer" />
+          </div>
+          <div class="flex items-center justify-between gap-2 text-xs text-gray-400">
+            <label for="sidebar-range-se-vol" class="shrink-0">SE音量</label>
+            <input type="range" id="sidebar-range-se-vol" min="0" max="100" value="80" class="flex-1 accent-amber-500 cursor-pointer" />
+            <span id="sidebar-se-vol-val" class="w-9 text-right font-mono text-[11px] text-gray-300">80%</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span>ダンジョンBGM</span>
+            <input type="checkbox" id="sidebar-check-bgm" checked class="rounded bg-gray-700 border-gray-600 text-amber-500 focus:ring-0 cursor-pointer" />
+          </div>
+          <div class="flex items-center justify-between gap-2 text-xs text-gray-400">
+            <label for="sidebar-range-bgm-vol" class="shrink-0">BGM音量</label>
+            <input type="range" id="sidebar-range-bgm-vol" min="0" max="100" value="65" class="flex-1 accent-amber-500 cursor-pointer" />
+            <span id="sidebar-bgm-vol-val" class="w-9 text-right font-mono text-[11px] text-gray-300">65%</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <label for="sidebar-select-bgm-track" class="shrink-0">BGM曲</label>
+            <select id="sidebar-select-bgm-track" class="bg-gray-900 border border-gray-700 rounded px-2 py-1 text-xs text-gray-200 max-w-[175px] cursor-pointer">
+              <option value="auto">自動（階層連動）</option>
+              <option value="1">1. 浅層「静かな入口」</option>
+              <option value="2">2. 中層「石廊下の影」</option>
+              <option value="3">3. 深層「迷宮の深淵」</option>
+              <option value="4">4. 最深部「竜の巣」</option>
+              <option value="5">5. 決戦「運命の帰還」</option>
+              <option value="6" data-label="6. 隠し「星屑の聖域」" disabled>🔒 6. 隠し「星屑の聖域」（実績で解放）</option>
+              <option value="7" data-label="7. 隠し「古王の凱旋」" disabled>🔒 7. 隠し「古王の凱旋」（実績で解放）</option>
+              <option value="8" data-label="8. 隠し「紅蓮の舞踏」" disabled>🔒 8. 隠し「紅蓮の舞踏」（実績で解放）</option>
+            </select>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <label for="sidebar-select-compendium-spoiler" class="shrink-0">図鑑の表示</label>
+            <select id="sidebar-select-compendium-spoiler" class="bg-gray-900 border border-gray-700 rounded px-2 py-1 text-xs text-gray-200 max-w-[175px] cursor-pointer">
+              <option value="minimal">ネタバレ防止（名前＋使用文）</option>
+              <option value="standard">標準（効果・特徴も表示）</option>
+            </select>
           </div>
         </div>
       </section>
 
       <!-- Section: Authentic Docs & History -->
       <section class="space-y-2">
-        <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider">原典文書 & 歴史</h3>
+        <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider">原典文書 &amp; 歴史</h3>
         <div class="bg-gray-800/80 p-3 rounded-lg border border-gray-700/60 space-y-2">
           <button id="btn-sidebar-open-ohta-doc" class="w-full text-left px-3 py-2 bg-emerald-900/50 hover:bg-emerald-900/80 rounded text-emerald-300 font-semibold flex items-center justify-between cursor-pointer">
             <span>『運命の洞窟への招待』原典全文</span>
@@ -231,6 +438,18 @@
       <section class="space-y-2">
         <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider">冒険の記録</h3>
         <div class="bg-gray-800/80 p-3 rounded-lg border border-gray-700/60 space-y-2">
+          <button id="btn-sidebar-open-compendium" class="w-full text-left px-3 py-2 bg-amber-950/60 hover:bg-amber-900/80 rounded text-amber-300 font-semibold flex items-center justify-between cursor-pointer">
+            <span>モンスター・品物図鑑</span>
+            <span>→</span>
+          </button>
+          <button id="btn-sidebar-open-achievements" class="w-full text-left px-3 py-2 bg-yellow-950/60 hover:bg-yellow-900/80 rounded text-yellow-300 font-semibold flex items-center justify-between cursor-pointer">
+            <span>実績一覧 (24)</span>
+            <span>→</span>
+          </button>
+          <button id="btn-sidebar-open-cosmetics" class="w-full text-left px-3 py-2 bg-violet-950/60 hover:bg-violet-900/80 rounded text-violet-300 font-semibold flex items-center justify-between cursor-pointer">
+            <span>見た目・コスメ設定</span>
+            <span>→</span>
+          </button>
           <button id="btn-view-scores" class="w-full text-left px-3 py-2 bg-gray-700/60 hover:bg-gray-700 rounded text-amber-300 font-semibold flex items-center justify-between cursor-pointer">
             <span>ハイスコア・戦績</span>
             <span>→</span>
@@ -257,21 +476,28 @@
 
       <!-- Section: About & Credits -->
       <section class="space-y-2">
-        <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider">クレジット & 謝辞</h3>
+        <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider">クレジット &amp; 謝辞</h3>
         <div class="bg-gray-800/80 p-3 rounded-lg border border-gray-700/60 space-y-2 text-xs text-gray-400 leading-relaxed">
           <p><b class="text-gray-200">Rogue Clone II (5.4.4J)</b><br />
           Original Rogue: M. Toy, K. Arnold, G. Wichman<br />
           Rogue Clone: Timothy Stoehr<br />
           出典：太田純 氏<br />
           データ分離・維持・UTF-8版: 伊藤康史 氏, FUNABARA Masao 氏, Naohiro Aota 氏, 鈴木維一郎 氏</p>
+          <p><b class="text-gray-200">BGM・SE・ドット絵素材</b><br />
+          BGM: <a href="https://peritune.com/" target="_blank" rel="noopener noreferrer" class="text-amber-300 underline hover:text-amber-200">PeriTune</a> (CC BY 4.0)<br />
+          SE: Kenney (CC0) / Tiles: DCSS (CC0)</p>
           <p><b class="text-gray-200">WebAssembly Edition</b><br />Wasm + TypeScript</p>
         </div>
       </section>
 
       <!-- Section: Links & Support -->
       <section class="space-y-2">
-        <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider">リンク & 開発支援</h3>
+        <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider">不具合報告 &amp; リンク</h3>
         <div class="bg-gray-800/80 p-3 rounded-lg border border-gray-700/60 space-y-2 text-xs">
+          <button id="btn-sidebar-open-feedback" type="button" class="w-full text-left flex items-center justify-between px-3 py-2 bg-teal-900/60 hover:bg-teal-800/80 rounded border border-teal-700/70 text-teal-200 font-semibold transition cursor-pointer">
+            <span>不具合・ご意見を送る</span>
+            <span>→</span>
+          </button>
           <a href="https://github.com/jam648/web-rogue-clone2" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between px-3 py-2 bg-gray-700/60 hover:bg-gray-700 rounded text-gray-200 font-semibold transition">
             <span>GitHub リポジトリ</span>
             <span class="text-gray-400">↗</span>
@@ -282,23 +508,20 @@
           </a>
         </div>
       </section>
-
     </div>
   </aside>
 
   <!-- Start / Title Screen Modal (Retro CRT Terminal) -->
   <div id="start-modal" class="fixed inset-0 bg-black/90 flex items-center justify-center p-4 z-50">
     <div class="retro-frame max-w-lg w-full p-5 sm:p-7 rounded-lg space-y-5 text-center shadow-2xl">
-      
-      <!-- Retro ASCII Title Banner -->
-      <div class="space-y-1 bg-black/80 p-3 sm:p-4 rounded border border-amber-900/60 font-mono text-[9px] sm:text-xs text-amber-400 select-none text-left flex flex-col items-center justify-center">
-        <pre class="text-amber-400 font-bold leading-tight">
+      <div class="space-y-1 bg-black/80 p-3 sm:p-4 rounded border border-amber-900/60 font-mono text-amber-400 select-none text-left flex flex-col items-center justify-center overflow-hidden">
+        <pre class="text-amber-400 font-bold leading-[1.2] whitespace-pre text-[6px] sm:text-[10px]" style="font-family:Menlo,'Courier New',monospace;letter-spacing:0">
  ____                         ____ _                  ___ ___ 
 |  _ \ ___   __ _ _   _  ___ / ___| | ___  _ __   ___  |_ _|_ _|
 | |_) / _ \ / _` | | | |/ _ \ |   | |/ _ \| '_ \ / _ \  | | | | 
 |  _ &lt; (_) | (_| | |_| |  __/ |___| | (_) | | | |  __/  | | | | 
 |_| \_\___/ \__, |\__,_|\___|\____|_|\___/|_| |_|\___| |___|___|
-            |___/      - 日本語版 運命の洞窟 -
+            |___/      <span id="start-aa-subtitle">- 日本語版 運命の洞窟 -</span>
         </pre>
         <div class="text-[11px] text-amber-500/80 font-mono pt-1">
           Rogue Clone II (5.4.4J)  /  WebAssembly Edition
@@ -306,7 +529,7 @@
       </div>
 
       <div class="space-y-1.5 text-xs text-gray-400 font-serif leading-relaxed px-2">
-        <p class="text-gray-300">
+        <p id="start-tagline" class="text-gray-300">
           『イェンダーの魔除け』を求め、運命の洞窟の深淵へ挑むダンジョン探索RPG。
         </p>
         <p class="text-[11px] text-gray-500 font-mono">
@@ -317,15 +540,26 @@
       <!-- Save data detected box -->
       <div id="save-found-box" class="hidden p-3 retro-frame-inner rounded border border-amber-800 bg-amber-950/40 text-left text-xs space-y-1 font-mono">
         <div class="text-amber-300 font-bold flex items-center justify-between">
-          <span>[ 中断セーブデータあり ]</span>
+          <span id="save-found-title">[ 中断セーブデータあり ]</span>
           <span class="text-[10px] text-amber-400">LocalStorage</span>
         </div>
-        <p class="text-gray-300 text-[11px]" id="save-info-text">前回の探索記録から洞窟を再開できます。</p>
+        <div class="text-gray-300 text-[11px]" id="save-info-text">前回の探索記録から洞窟を再開できます。</div>
+      </div>
+
+      <!-- Language Selector -->
+      <div class="flex items-center justify-between gap-2 text-left font-mono bg-black/50 border border-amber-900/60 rounded px-3 py-2">
+        <label for="start-language-select" class="text-xs font-semibold text-amber-400 shrink-0">
+          言語 / LANGUAGE
+        </label>
+        <select id="start-language-select" class="bg-gray-950 border border-amber-900/80 rounded px-2.5 py-1 text-xs text-amber-100 focus:outline-hidden cursor-pointer">
+          <option value="ja">日本語 (Japanese)</option>
+          <option value="en">English (Original)</option>
+        </select>
       </div>
 
       <!-- Player Name Prompt -->
       <div class="space-y-1.5 text-left font-mono">
-        <label class="block text-xs font-semibold text-amber-400">
+        <label id="start-name-label" class="block text-xs font-semibold text-amber-400">
           冒険者名 (PLAYER NAME)
         </label>
         <div class="relative">
@@ -346,627 +580,165 @@
     </div>
   </div>
 
-  <!-- Complete Original Document Modal (原典全文・完全無省略) -->
-  <div id="ohta-doc-modal" class="fixed inset-0 bg-black/85 flex items-center justify-center p-4 z-50 hidden">
-    <div class="bg-gray-900 border border-gray-700 rounded-xl max-w-4xl w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[92vh] flex flex-col">
-      <div class="flex items-center justify-between border-b border-gray-800 pb-3">
+  <!-- Complete Original Document Modal (Content loaded from src/data/ohtaDoc.ts) -->
+  <div id="ohta-doc-modal" class="fixed inset-0 bg-black/85 flex items-center justify-center p-3 sm:p-4 z-50 hidden">
+    <div class="bg-gray-900 border border-amber-700/75 rounded-xl max-w-4xl w-full p-5 sm:p-6 shadow-2xl space-y-3.5 max-h-[90vh] flex flex-col font-sans">
+      <div class="flex items-center justify-between border-b border-gray-800 pb-3 gap-2">
         <div>
           <h2 class="text-base sm:text-lg font-bold text-amber-400">
             日本語版ローグ・クローンによる『運命の洞窟』への招待
           </h2>
-          <p class="text-xs text-gray-400">出典：太田純 氏</p>
+          <p class="text-[11px] text-gray-400 mt-0.5">原典文書全文 ・ 出典：太田純 氏</p>
         </div>
         <button id="btn-close-ohta-doc" class="text-gray-400 hover:text-white p-1 rounded text-lg cursor-pointer">✕</button>
       </div>
 
-      <!-- Navigation Tabs -->
-      <div class="flex flex-wrap gap-1.5 border-b border-gray-800 pb-2 text-xs">
-        <button data-tab="tab-intro" class="ohta-tab-btn px-3 py-1.5 bg-gray-800 hover:bg-gray-700 active-tab rounded font-semibold text-gray-300 cursor-pointer">
-          概要 & シナリオ
-        </button>
-        <button data-tab="tab-screen" class="ohta-tab-btn px-3 py-1.5 bg-gray-800 hover:bg-gray-700 rounded font-semibold text-gray-300 cursor-pointer">
-          ２．画面配置
-        </button>
-        <button data-tab="tab-commands" class="ohta-tab-btn px-3 py-1.5 bg-gray-800 hover:bg-gray-700 rounded font-semibold text-gray-300 cursor-pointer">
-          ３．コマンド
-        </button>
-        <button data-tab="tab-monsters" class="ohta-tab-btn px-3 py-1.5 bg-gray-800 hover:bg-gray-700 rounded font-semibold text-gray-300 cursor-pointer">
-          ４．怪物・戦闘
-        </button>
-        <button data-tab="tab-items" class="ohta-tab-btn px-3 py-1.5 bg-gray-800 hover:bg-gray-700 rounded font-semibold text-gray-300 cursor-pointer">
-          ５．品物
-        </button>
-        <button data-tab="tab-options" class="ohta-tab-btn px-3 py-1.5 bg-gray-800 hover:bg-gray-700 rounded font-semibold text-gray-300 cursor-pointer">
-          ６．オプション
-        </button>
-        <button data-tab="tab-scoring" class="ohta-tab-btn px-3 py-1.5 bg-gray-800 hover:bg-gray-700 rounded font-semibold text-gray-300 cursor-pointer">
-          ７．スコア
-        </button>
+      <div class="flex flex-wrap gap-1.5 border-b border-gray-800 pb-2.5 text-xs">
+        <button data-tab="tab-intro" class="ohta-tab-btn px-3 py-1.5 bg-amber-600 text-gray-950 active-tab rounded font-semibold cursor-pointer">概要 &amp; シナリオ</button>
+        <button data-tab="tab-screen" class="ohta-tab-btn px-3 py-1.5 bg-gray-800 hover:bg-gray-700 rounded font-semibold text-gray-300 cursor-pointer">２．画面配置</button>
+        <button data-tab="tab-commands" class="ohta-tab-btn px-3 py-1.5 bg-gray-800 hover:bg-gray-700 rounded font-semibold text-gray-300 cursor-pointer">３．コマンド</button>
+        <button data-tab="tab-monsters" class="ohta-tab-btn px-3 py-1.5 bg-gray-800 hover:bg-gray-700 rounded font-semibold text-gray-300 cursor-pointer">４．怪物・戦闘</button>
+        <button data-tab="tab-items" class="ohta-tab-btn px-3 py-1.5 bg-gray-800 hover:bg-gray-700 rounded font-semibold text-gray-300 cursor-pointer">５．品物</button>
+        <button data-tab="tab-options" class="ohta-tab-btn px-3 py-1.5 bg-gray-800 hover:bg-gray-700 rounded font-semibold text-gray-300 cursor-pointer">６．オプション</button>
+        <button data-tab="tab-scoring" class="ohta-tab-btn px-3 py-1.5 bg-gray-800 hover:bg-gray-700 rounded font-semibold text-gray-300 cursor-pointer">７．スコア</button>
       </div>
 
-      <!-- Tab Contents (Scrollable) -->
-      <div class="flex-1 overflow-y-auto space-y-4 text-xs sm:text-sm text-gray-300 leading-relaxed pr-2 font-serif">
-        
-        <!-- Tab 1: Intro & Story -->
-        <div id="tab-intro" class="ohta-tab-content space-y-4">
-          <div class="bg-gray-950/70 p-3 rounded-lg border border-gray-800">
-            <h4 class="font-bold text-gray-200 mb-1">【概要】</h4>
-            <p class="text-xs leading-relaxed text-gray-300">
-              日本語版ローグ・クローンはＭＳ－ＤＯＳのもとで実行できるキャラクター・オリエンテッドなアドベンチャー＆ファンタジー・ゲームであり、バークレイ版ＵＮＩＸに含まれているローグ５．３とほぼ同様の機能を持つクローンである。ここでは日本語版ローグ・クローンで遊ぶための方法、またいくつかのヒントを述べていく。
-            </p>
-          </div>
+      <div id="ohta-doc-body" class="flex-1 overflow-y-auto space-y-4 text-xs sm:text-sm text-gray-300 leading-7 pr-2"></div>
 
-          <h3 class="text-base font-bold text-amber-300">１．ゲームシナリオ（背景と進行）</h3>
-          <p class="italic text-gray-400 bg-gray-950/70 p-4 rounded-lg border border-gray-800 leading-loose">
-            『君はある地方の戦士訓練学校での数年間を終えたばかりである。多くの汗と試練をくぐり抜け、とうとう訓練を終了した君は、いつでも危険な冒険へと旅発つ心の準備ができている。訓練学校の教師は、君の腕前を試すために君を運命の洞窟へ送り込むことにした。君に課せられた試練は、イェンダーの魔除けを手に入れて戻ることである。成功のあかつきには、君は名誉ある地方戦士協会の一員となることができる。さらに、洞窟から持ち帰った財宝はすべて自分の物とすることができるのだ。<br /><br />
-            冒険の旅に備え、はるか遠くにあるダークマウンテンに棲むドラゴンから奪い取って来たといわれる魔法のかけられたほこ、弓、そして１束の矢が君に与えられた。君はまた、森に棲む妖精が作ったかたびらを身にまとい、洞窟にたどりつくまでの食糧を持った。家族と友人に最後の別れを告げると、君は道を向かった。<br /><br />
-            洞窟へ出発してから数日のあいだ何事もなく旅を続けたのちに、君はようやく運命の洞窟への入口となる古代の廃虚にたどりついた。夜も更けていたので、君は洞窟の入口を宿と決め、その晩は夜空の下で眠った。一夜が明けると、君は武器を集め、かたびらを身にまとい、残り少ない食事を取り、そして洞窟へと降りていった‥‥。』<br /><br />
-            <span class="text-right block text-xs not-italic text-gray-500">‥‥‥オリジナルのローグについての論文「『運命の洞窟』への招待」より</span>
-          </p>
-
-          <p>
-            このゲームの目的は、運命の洞窟を探検して怪物たちと戦いながら、地下２５階より深いどこかにあるイェンダーの魔除けを探し出し、それを持って地上に戻ってくることである。
-          </p>
-          <p>
-            地下深く続いている洞窟には、各階にいくつかの部屋とそれらを結ぶ通路がある。洞窟の各階は、それぞれの階に１つだけ存在する階段によって結ばれている。初め、これらの部屋や通路はどこにあるかわからない。この中を歩き回ってどこに何があるかを探検するのがプレイヤーの役目である。プレイヤーは各階を探し回りながら階段により地下へと降りてゆかねばならない。ちなみに、各階のマップはゲームごとに異なっているので、書き留めておいても無意味である。
-          </p>
-          <p>
-            部屋や通路にはプレイヤーを倒そうと待ち構えた怪物たちがうろついている。怪物にはいろいろな種類があり、それぞれ異なった方法で攻撃してくる。プレイヤーは戦闘コマンドによってこれらの怪物たちと戦いながら経験を積み、強くなっていかなければならない。
-          </p>
-          <p>
-            また、部屋や通路にはいろいろなものが落ちている。ゲームのスコアに直結する金塊や、ゲームを続けるために必要な食糧（空腹なまま歩き回るとプレイヤーは死んでしまう）、その他にもいろいろな魔力を持った品物がある。これらの品物は拾うことができ、拾い上げた品物はプレイヤーが持ち歩いている袋の中にしまわれる。この持ち物を上手に利用することによって怪物たちとの戦いを有利に進めることができる。また、倒した怪物が品物を持っていることもある。
-          </p>
-        </div>
-
-        <!-- Tab 2: Screen Layout -->
-        <div id="tab-screen" class="ohta-tab-content space-y-4 hidden">
-          <h3 class="text-base font-bold text-amber-300">２．画面配置</h3>
-          <p>
-            画面最下行はプレイヤーの現在状態を表している。以下はその説明である。
-          </p>
-          <div class="space-y-2 bg-gray-950/70 p-3 rounded-lg border border-gray-800 text-xs">
-            <p><b class="text-amber-300">階:</b> 現在、洞窟の地下何階にいるかを表す。</p>
-            <p><b class="text-amber-300">金塊:</b> 今までに拾った金塊の数を表す。</p>
-            <p><b class="text-amber-300">体力:</b> 体力の現在値と上限値。どれだけダメージを受けると死ぬかを表す。怪物の攻撃を受けるたびにその値は減って行く。休んでいれば体力は回復する。括弧の中の数値は体力の上限値を表している。</p>
-            <p><b class="text-amber-300">強さ:</b> 強さの現在値と上限値。これは３と３１の間の数である。この数値が大きいほど、プレイヤーの攻撃力は増す。括弧の中の数値はこれまでに得た最大の強さを表している。</p>
-            <p><b class="text-amber-300">守備:</b> 現在着ているよろいの守備力。この数値が大きいほど怪物の攻撃に耐えることができる。</p>
-            <p><b class="text-amber-300">経験:</b> これら２つの数値はプレイヤーの現在の経験レベルと経験値を示している。プレイヤーが何かをするたびに経験値が上がる。経験値がある値に達すると次の経験レベルに進むことができる。経験を積めば積むほどプレイヤーの戦いの腕が上がり、また魔力による攻撃に耐えられるようになる。</p>
-            <p><b class="text-amber-300">空腹／飢餓:</b> さらに、プレイヤーが空腹状態にあるときには最下行の右端に『空腹』あるいは『飢餓』の表示が現れることもある。</p>
-          </div>
-
-          <p>
-            画面最上行はメッセージを表示するために使われる。『［続く］』というメッセージが表示されたときは、メッセージの続きがある。これを読むためにはスペースを打てばよい。
-          </p>
-          <p>
-            それ以外の部分はその階のマップである。画面上の文字は以下に示す意味を持っている。
-          </p>
-          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 font-mono text-xs bg-gray-950/70 p-3 rounded-lg border border-gray-800">
-            <div><b class="text-amber-300">@</b> : プレイヤー</div>
-            <div><b class="text-amber-300">- |</b> : 部屋を囲む壁</div>
-            <div><b class="text-amber-300">+</b> : 入口・出口のドア</div>
-            <div><b class="text-amber-300">.</b> : 部屋の床</div>
-            <div><b class="text-amber-300">#</b> : 部屋間の通路</div>
-            <div><b class="text-amber-300">*</b> : 金塊</div>
-            <div><b class="text-amber-300">)</b> : 武器</div>
-            <div><b class="text-amber-300">]</b> : よろいかたびら</div>
-            <div><b class="text-amber-300">!</b> : 魔法の水薬</div>
-            <div><b class="text-amber-300">?</b> : 魔法の巻き物</div>
-            <div><b class="text-amber-300">=</b> : 魔法の指輪</div>
-            <div><b class="text-amber-300">/</b> : 魔法の杖</div>
-            <div><b class="text-amber-300">^</b> : わな (通常は隠れている)</div>
-            <div><b class="text-amber-300">%</b> : 階段</div>
-            <div><b class="text-amber-300">:</b> : 食糧</div>
-            <div><b class="text-amber-300">,</b> : イェンダーの魔除け</div>
-            <div><b class="text-amber-300">A-Z</b> : さまざまな怪物たち</div>
-          </div>
-        </div>
-
-        <!-- Tab 3: Complete Unabridged Commands -->
-        <div id="tab-commands" class="ohta-tab-content space-y-4 hidden">
-          <h3 class="text-base font-bold text-amber-300">３．コマンド</h3>
-          <p class="text-xs">
-            ローグでは、１～３文字のコマンドを入力することによってゲームを進める。ほとんどのコマンドは、繰り返しの回数を指定することができる（例えば『１０ｈ』と打つと、左に１０カラム移動する）。回数が意味を持たないコマンドでは、回数は無視される。コマンドを途中でキャンセルしたいときにはエスケープキーを打てばよい。以下の説明の中で &lt;方角&gt; には『ｈｊｋｌｙｕｍｎ』のいずれか１文字を入力する。また &lt;持ち物&gt; にはプレイヤーが現在持ち歩いている持ち物を表わす１文字のアルファベットを入力する。（『＊』を入力すれば、指定できる持ち物のリストが表示されるので、その中から選んで入力することができる。）また、以下の説明の中で『＾』はコントロールキーを表している。すなわち、『＾Ｈ』はコントロールキーを押しながら『Ｈ』を押すことを意味している。
-          </p>
-
-          <div class="space-y-2.5 bg-gray-950/80 p-3.5 rounded-lg border border-gray-800 text-xs font-mono">
-            <div class="border-b border-gray-800 pb-2">
-              <span class="text-amber-400 font-bold text-sm">?</span>
-              <p class="text-gray-300 mt-0.5">ヘルプコマンド。すべてのコマンドのリストを表示する。</p>
-            </div>
-            <div class="border-b border-gray-800 pb-2">
-              <span class="text-amber-400 font-bold text-sm">/ &lt;文字&gt;</span>
-              <p class="text-gray-300 mt-0.5">マップ上の文字が何を表しているかを教えてくれる。</p>
-            </div>
-            <div class="border-b border-gray-800 pb-2">
-              <span class="text-amber-400 font-bold text-sm">h, H, ^H</span>
-              <p class="text-gray-300 mt-0.5">左に移動する。プレイヤーが１つ左に移動する。大文字の場合は、何かにぶつかるまで左に移動する。これはすべての移動コマンドに共通である（例えば、『Ｊ』は『ｊ』の方向に走ることを意味する）。また『コントロール』＋『ｈ』では、プレイヤーは何かのそばを通るか、または壁にぶつかるまで移動を続ける。これもすべての移動コマンドに共通である。</p>
-            </div>
-            <div class="border-b border-gray-800 pb-2">
-              <span class="text-amber-400 font-bold text-sm">j</span>
-              <p class="text-gray-300 mt-0.5">下に移動する。</p>
-            </div>
-            <div class="border-b border-gray-800 pb-2">
-              <span class="text-amber-400 font-bold text-sm">k</span>
-              <p class="text-gray-300 mt-0.5">上に移動する。</p>
-            </div>
-            <div class="border-b border-gray-800 pb-2">
-              <span class="text-amber-400 font-bold text-sm">l</span>
-              <p class="text-gray-300 mt-0.5">右に移動する。</p>
-            </div>
-            <div class="border-b border-gray-800 pb-2">
-              <span class="text-amber-400 font-bold text-sm">y</span>
-              <p class="text-gray-300 mt-0.5">左上に移動する。</p>
-            </div>
-            <div class="border-b border-gray-800 pb-2">
-              <span class="text-amber-400 font-bold text-sm">u</span>
-              <p class="text-gray-300 mt-0.5">右上に移動する。</p>
-            </div>
-            <div class="border-b border-gray-800 pb-2">
-              <span class="text-amber-400 font-bold text-sm">b</span>
-              <p class="text-gray-300 mt-0.5">左下に移動する。</p>
-            </div>
-            <div class="border-b border-gray-800 pb-2">
-              <span class="text-amber-400 font-bold text-sm">n</span>
-              <p class="text-gray-300 mt-0.5">右下に移動する。</p>
-            </div>
-            <div class="border-b border-gray-800 pb-2">
-              <span class="text-amber-400 font-bold text-sm">t &lt;方角&gt; &lt;持ち物（武器）&gt;</span>
-              <p class="text-gray-300 mt-0.5">指定した方角に指定した持ち物を投げる。例えば『ｔｈｅ』は持ち物『ｅ』を左に投げる。 (throw)</p>
-            </div>
-            <div class="border-b border-gray-800 pb-2">
-              <span class="text-amber-400 font-bold text-sm">f &lt;方角&gt;</span>
-              <p class="text-gray-300 mt-0.5">指定した方角に接している怪物と、どちらかが死にそうになるまで戦う。 (fight)</p>
-            </div>
-            <div class="border-b border-gray-800 pb-2">
-              <span class="text-amber-400 font-bold text-sm">F &lt;方角&gt;</span>
-              <p class="text-gray-300 mt-0.5">指定した方角に接している怪物と、どちらかが死ぬまで戦う。 (fight)</p>
-            </div>
-            <div class="border-b border-gray-800 pb-2">
-              <span class="text-amber-400 font-bold text-sm">m &lt;方角&gt;</span>
-              <p class="text-gray-300 mt-0.5">指定した方角に１つ移動するが、そこに何かが落ちていても拾わない。 (move)</p>
-            </div>
-            <div class="border-b border-gray-800 pb-2">
-              <span class="text-amber-400 font-bold text-sm">z &lt;方角&gt; &lt;持ち物（杖）&gt;</span>
-              <p class="text-gray-300 mt-0.5">指定した方角に杖を向け、発射する。 (zap)</p>
-            </div>
-            <div class="border-b border-gray-800 pb-2">
-              <span class="text-amber-400 font-bold text-sm">^ &lt;方角&gt;</span>
-              <p class="text-gray-300 mt-0.5">指定した方角に接しているわなの種類を教えてくれる。</p>
-            </div>
-            <div class="border-b border-gray-800 pb-2">
-              <span class="text-amber-400 font-bold text-sm">s</span>
-              <p class="text-gray-300 mt-0.5">プレイヤーのすぐ隣の場所にわなあるいは隠されたドアがあるかどうかを調べる。何十回も調べなければみつけることができないわなやドアもある。 (search)</p>
-            </div>
-            <div class="border-b border-gray-800 pb-2">
-              <span class="text-amber-400 font-bold text-sm">&gt;</span>
-              <p class="text-gray-300 mt-0.5">階段の上に立っているとき、その階段を降りる。</p>
-            </div>
-            <div class="border-b border-gray-800 pb-2">
-              <span class="text-amber-400 font-bold text-sm">&lt;</span>
-              <p class="text-gray-300 mt-0.5">階段の上に立っているとき、その階段を上がる。イェンダーの魔除けを持っていない限り、階段を上がることはできない。</p>
-            </div>
-            <div class="border-b border-gray-800 pb-2">
-              <span class="text-amber-400 font-bold text-sm">.</span>
-              <p class="text-gray-300 mt-0.5">休む。何かを待ったり、体力を回復するために使うことができる。</p>
-            </div>
-            <div class="border-b border-gray-800 pb-2">
-              <span class="text-amber-400 font-bold text-sm">,</span>
-              <p class="text-gray-300 mt-0.5">何かの上に立っているときに、その足元にあるものを拾い上げる。</p>
-            </div>
-            <div class="border-b border-gray-800 pb-2">
-              <span class="text-amber-400 font-bold text-sm">i</span>
-              <p class="text-gray-300 mt-0.5">これは持ち物を調べるコマンドであり、プレイヤーが袋の中に持ち歩いているもののリストを表示する。 (inventory)</p>
-            </div>
-            <div class="border-b border-gray-800 pb-2">
-              <span class="text-amber-400 font-bold text-sm">I &lt;持ち物&gt;</span>
-              <p class="text-gray-300 mt-0.5">指定した持ち物だけを調べる。袋の中にある１種類のものだけを見る。 (inventory)</p>
-            </div>
-            <div class="border-b border-gray-800 pb-2">
-              <span class="text-amber-400 font-bold text-sm">q &lt;持ち物（水薬）&gt;</span>
-              <p class="text-gray-300 mt-0.5">持ち物の中の水薬を飲む。 (quaff)</p>
-            </div>
-            <div class="border-b border-gray-800 pb-2">
-              <span class="text-amber-400 font-bold text-sm">r &lt;持ち物（巻き物）&gt;</span>
-              <p class="text-gray-300 mt-0.5">持ち物の中の巻き物を読む。 (read)</p>
-            </div>
-            <div class="border-b border-gray-800 pb-2">
-              <span class="text-amber-400 font-bold text-sm">e &lt;持ち物（食糧）&gt;</span>
-              <p class="text-gray-300 mt-0.5">持ち物の中の食糧を食べる。 (eat)</p>
-            </div>
-            <div class="border-b border-gray-800 pb-2">
-              <span class="text-amber-400 font-bold text-sm">w &lt;持ち物（武器）&gt;</span>
-              <p class="text-gray-300 mt-0.5">武器を持ち換える。呪いのかかった武器を持ち換えることはできない。 (wield)</p>
-            </div>
-            <div class="border-b border-gray-800 pb-2">
-              <span class="text-amber-400 font-bold text-sm">W &lt;持ち物（よろい）&gt;</span>
-              <p class="text-gray-300 mt-0.5">よろいを着る。一度に着ることができるよろいは１つだけである。よろいを着るためにはある程度の時間が掛かる。 (wear)</p>
-            </div>
-            <div class="border-b border-gray-800 pb-2">
-              <span class="text-amber-400 font-bold text-sm">T &lt;持ち物（よろい）&gt;</span>
-              <p class="text-gray-300 mt-0.5">よろいを脱ぐ。呪いのかかったよろいを脱ぐことはできない。よろいを脱ぐためにはある程度の時間が掛かる。 (take off)</p>
-            </div>
-            <div class="border-b border-gray-800 pb-2">
-              <span class="text-amber-400 font-bold text-sm">P &lt;持ち物（指輪）&gt;</span>
-              <p class="text-gray-300 mt-0.5">指輪をはめる。両方の手に１つずつ指輪をすることができる。１つも指輪をしていないときには、どちらの手にはめるか聞いてくるので『ｌ（左）』または『ｒ（右）』入力する。どちらかに指輪をしているときには、指輪をしていない方の手にはめられる。また、プログラムはプレイヤーが右手で剣を持つものと仮定している。 (put on)</p>
-            </div>
-            <div class="border-b border-gray-800 pb-2">
-              <span class="text-amber-400 font-bold text-sm">R &lt;持ち物（指輪）&gt;</span>
-              <p class="text-gray-300 mt-0.5">指輪をはずす。１つの指輪だけをしているときにはそれがはずされる。２つの指輪をしているときにはどちらをはずすか聞いてくるので『ｌ（左）』または『ｒ（右）』を入力する。また、呪いのかかった指輪をはずすことはできない。 (remove)</p>
-            </div>
-            <div class="border-b border-gray-800 pb-2">
-              <span class="text-amber-400 font-bold text-sm">d &lt;持ち物&gt;</span>
-              <p class="text-gray-300 mt-0.5">指定した持ち物を落とす。袋から１つの持ち物を取り出して床に置く。１つの場所には１つのものしか置くことができない。呪われた武器、よろい、指輪を身につけているとき、それを落とすことはできない。 (drop)</p>
-            </div>
-            <div class="border-b border-gray-800 pb-2">
-              <span class="text-amber-400 font-bold text-sm">c &lt;持ち物&gt; &lt;呼び名‥‥‥&gt;</span>
-              <p class="text-gray-300 mt-0.5">指定した持ち物に呼び名をつける。袋の中の持ち物が何であるかを憶えておきたいとき、このコマンドでその持ち物に名前をつけることができる。これは通常、水薬、巻き物、指輪、杖を拾ったあとで、それが何であるかわかったとき、あるいは袋の中のどの剣を手に持っていたのか憶えておきたいときに使う。 (call)</p>
-            </div>
-            <div class="border-b border-gray-800 pb-2">
-              <span class="text-amber-400 font-bold text-sm">D &lt;文字&gt;</span>
-              <p class="text-gray-300 mt-0.5">これまでに効果が明らかになった品物を表示する。このコマンドはどの種類の品物を調べたいかを聞いてくる。『＊』を入力すればすべての品物について表示を行い、また、ある種類の品物を表わす文字を入力すれば（例えば水薬なら『！』）、その種類に属する品物のなかでどれの効果が明らかになっているか（すなわち、それが何か）を表示する。 (discovered)</p>
-            </div>
-            <div class="border-b border-gray-800 pb-2">
-              <span class="text-amber-400 font-bold text-sm">o</span>
-              <p class="text-gray-300 mt-0.5">オプションを表示、設定する。 (option)</p>
-            </div>
-            <div class="border-b border-gray-800 pb-2">
-              <span class="text-amber-400 font-bold text-sm">^R</span>
-              <p class="text-gray-300 mt-0.5">画面を書き直す。画面が乱れたときに使う。 (redraw)</p>
-            </div>
-            <div class="border-b border-gray-800 pb-2">
-              <span class="text-amber-400 font-bold text-sm">^P</span>
-              <p class="text-gray-300 mt-0.5">直前のメッセージを再表示する。読めないうちにメッセージが消えてしまったときに便利である。 (previous)</p>
-            </div>
-            <div class="border-b border-gray-800 pb-2">
-              <span class="text-amber-400 font-bold text-sm">!</span>
-              <p class="text-gray-300 mt-0.5">コマンドプロンプト／シェルを実行する。『ｅｘｉｔ』コマンドでローグに戻ることができる。</p>
-            </div>
-            <div class="border-b border-gray-800 pb-2">
-              <span class="text-amber-400 font-bold text-sm">Q</span>
-              <p class="text-gray-300 mt-0.5">ゲームを途中で終了する。本当に終了してよいか聞いてくるので、よければ『ｙ』を入力する。 (quit)</p>
-            </div>
-            <div class="border-b border-gray-800 pb-2">
-              <span class="text-amber-400 font-bold text-sm">S</span>
-              <p class="text-gray-300 mt-0.5">ゲームをファイルにセーブして終了する。 (save)</p>
-            </div>
-            <div class="border-b border-gray-800 pb-2">
-              <span class="text-amber-400 font-bold text-sm">v</span>
-              <p class="text-gray-300 mt-0.5">ローグのバージョン番号を表示する。 (version)</p>
-            </div>
-            <div class="border-b border-gray-800 pb-2">
-              <span class="text-amber-400 font-bold text-sm">)</span>
-              <p class="text-gray-300 mt-0.5">現在手に持っている武器を表示する。</p>
-            </div>
-            <div class="border-b border-gray-800 pb-2">
-              <span class="text-amber-400 font-bold text-sm">]</span>
-              <p class="text-gray-300 mt-0.5">現在着ているよろいを表示する。</p>
-            </div>
-            <div class="border-b border-gray-800 pb-2">
-              <span class="text-amber-400 font-bold text-sm">=</span>
-              <p class="text-gray-300 mt-0.5">現在つけている指輪を表示する。</p>
-            </div>
-            <div class="border-b border-gray-800 pb-2">
-              <span class="text-amber-400 font-bold text-sm">@</span>
-              <p class="text-gray-300 mt-0.5">プレイヤーの現在状態を表す行を再表示する。</p>
-            </div>
-            <div class="border-b border-gray-800 pb-2">
-              <span class="text-amber-400 font-bold text-sm">a</span>
-              <p class="text-gray-300 mt-0.5">直前のコマンドを繰り返す。</p>
-            </div>
-            <div>
-              <span class="text-amber-400 font-bold text-sm">%</span>
-              <p class="text-gray-300 mt-0.5">現在の画面をファイルにセーブする。</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- Tab 4: Monsters & Combat -->
-        <div id="tab-monsters" class="ohta-tab-content space-y-4 hidden">
-          <h3 class="text-base font-bold text-amber-300">４．怪物たち、および戦闘</h3>
-          <p>
-            洞窟の中にはさまざまな怪物たちがうろついており、これらの怪物たちとの戦いを避けることはできない。怪物の攻撃パターンは大きく分けて２つある。プレイヤーの姿を目にするとただちに立ち向かってくるものと、プレイヤーが攻撃しない限り向かってこないものである。また、怪物の強さもさまざまであり、一般的には深い階にいる怪物ほど攻撃力が強い。ほとんどの怪物は、すぐ隣の位置にいない限りは攻撃してくることはない。
-          </p>
-          <p>
-            怪物と戦うための普通の手段は武器を使うことである。武器は手に持って戦うこともできれば、怪物に投げつけることもできる。武器を手に持ったまま怪物と戦うためには、怪物と接する位置で怪物のいる方角に進もうとすればよい。武器を投げる場合には遠く離れていても攻撃することができる。いずれの方法でも、攻撃できる方向はプレイヤーの周囲８方向のみである。
-          </p>
-        </div>
-
-        <!-- Tab 5: Objects & Equipment (Full Unabridged) -->
-        <div id="tab-items" class="ohta-tab-content space-y-4 hidden">
-          <h3 class="text-base font-bold text-amber-300">５．品物</h3>
-          <p>
-            洞窟の中で見つけたものは、その上を歩けば拾うことができる。拾った品物はプレイヤーが持ち歩いている袋の中にしまわれ、何を拾ったかメッセージが表示される。ただし、プレイヤーが持ち歩くことができる品物には限りがある。持ち物が多すぎる場合にはローグはその旨を表示し、品物を拾わない。
-          </p>
-          <p>
-            袋の中の持ち物はさまざまなコマンドで使うことができる。持ち物にはそれを識別するための１文字のアルファベットが付けられており、使う持ち物はそのアルファベットで指定する。このアルファベットの代わりに『＊』を指定すれば、指定できる持ち物のリストを見ることができ、その中から選ぶことができる。
-          </p>
-          <p>
-            それぞれの品物には名前が付いている。よろいや武器はその名前を見れば種類がわかる。しかし、巻き物はそのタイトルによって、また水薬はその色によって名前が付けられており、使ってみるまでその種類はわからない。このタイトルや色はゲームごとに変わるので、予測することができない。しかし、１回のゲームの間は、同じ名前の品物は同じ種類のものである。
-          </p>
-          <p>
-            巻き物や水薬は１回使うとその効果がわかり、次に拾ったときにはその効果を表す名前が付いてくる。しかし、杖などのように簡単には効果がわからないものについてはそのようなことはない。効果がわかったならば、『呼び名を付ける』コマンドによって名前を付けておくのがよい。
-          </p>
-
-          <div class="space-y-3 bg-gray-950/70 p-3 rounded-lg border border-gray-800 text-xs">
-            <div>
-              <h4 class="font-bold text-amber-300 text-sm">（１）武器</h4>
-              <p class="mt-1">武器を使うためには、それを手に持っていなければならない。弓を使って矢を射るためには、まず弓を『手に持ち』、それから矢を『投げる』必要がある。１度にはただ１つの武器しか手に持つことはできない。武器は魔法がかかっていることや呪われていることがある。魔法がかかっている武器は強く、呪われている武器は弱いのが普通である。また、手に持っている武器が呪われているときは武器を持ち換えることはできない。なお、持ち物を調べるコマンドによる表示は次の意味を持つ。<br />
-              <code class="text-amber-200">（当たり易さ，当たったときの強さ）武器名</code><br />
-              武器を使うためのコマンドは『ｗ（手に持つ）』と『ｔ（投げる）』である。</p>
-            </div>
-
-            <div>
-              <h4 class="font-bold text-amber-300 text-sm">（２）よろい</h4>
-              <p class="mt-1">よろいは怪物の攻撃から身を守る働きを持つ。そのためにはよろいを着ている必要がある。よろいは１度に１つだけしか身につけることができないので、よろいを着るためには、まず現在着ているよろいを脱がなければならない。また、よろいを着たり脱いだりするにはある程度の時間が掛かる。よろいには魔法がかかっていることや呪われていることがある。魔法がかかっているよろいは強く、呪われているよろいは弱いのが普通である。また、着ているよろいが呪われているときは、脱ぐことはできない。よろいはその種類によって基本的な守備力が異なる。以下はそのリストである。数値が大きいほど、守備力は強い。</p>
-              <div class="font-mono text-[11px] bg-black/40 p-2 rounded mt-1 border border-gray-800">
-                なし: 0 / 革のよろい: 2 / かたびら: 3 / うろこのよろい: 4 / 鎖かたびら: 5 / 帯金のよろい・延金のよろい: 6 / 鋼鉄のよろい: 7
-              </div>
-              <p class="mt-1">なお、持ち物を調べるコマンドによる表示は次の意味を持つ。<br />
-              <code class="text-amber-200">（基本守備力からの差）よろいの種類［守備力の合計］</code><br />
-              よろいを使うためのコマンドは『Ｗ（着る）』および『Ｔ（脱ぐ）』である。</p>
-            </div>
-
-            <div>
-              <h4 class="font-bold text-amber-300 text-sm">（３）巻き物</h4>
-              <p class="mt-1">巻き物には魔法の力を持った呪文が書かれており、それを読むと奇跡が起こると言われている。巻き物には見知らぬ国の言葉で書かれたタイトルがつけられている。また、巻き物は１度読むと消えてしまう。巻き物を使うためのコマンドは『ｒ（読む）』である。</p>
-            </div>
-
-            <div>
-              <h4 class="font-bold text-amber-300 text-sm">（４）水薬</h4>
-              <p class="mt-1">当然のことながら水薬はそれを飲んだ者の体に何らかの影響を与える液体である。水薬の種類はその色で区別される。また、水薬は１度飲んでしまうとなくなる。水薬を使うためのコマンドは『ｑ（飲む）』である。</p>
-            </div>
-
-            <div>
-              <h4 class="font-bold text-amber-300 text-sm">（５）杖</h4>
-              <p class="mt-1">杖は木や金属でできており、その種類は杖の材質で区別される。これらの杖は魔法の力を持っていて、ある方角に向けて発射することにより、遠く離れたものに影響を与えることができる。ただし、杖に込められている魔法には限りがあり、使い果たしてしまうとただの棒になってしまう。なお、持ち物を見るコマンドによる表示は次の意味を持つ。<br />
-              <code class="text-amber-200">杖の種類［残り使用回数］</code><br />
-              杖を使うためのコマンドは『ｚ（撃つ）』である。</p>
-            </div>
-
-            <div>
-              <h4 class="font-bold text-amber-300 text-sm">（６）指輪</h4>
-              <p class="mt-1">指輪は何らかの魔力を持っている。この魔力は使い果たすことがないので、うまく使えば非常に役に立つ。指輪は両方の手に１つずつはめることができる。ローグのプレイヤーは必ず右利きであると言われている。また、指輪には魔法がかかっていることや呪われていることがあり、呪われている指輪は逆効果を持ち、はずすこともできない。さらに、ほとんどの指輪はつけていると食糧の消費が速くなる。その率は指輪の種類によってさまざまである。指輪の種類は、はめ込まれた宝石によって区別される。なお、持ち物を調べるコマンドによる表示は次の意味を持つ。<br />
-              <code class="text-amber-200">（効果の強さ）指輪の種類</code><br />
-              指輪を使うためのコマンドは『Ｐ（はめる）』および『Ｒ（はずす）』である。</p>
-            </div>
-
-            <div>
-              <h4 class="font-bold text-amber-300 text-sm">（７）食糧</h4>
-              <p class="mt-1">冒険を続けるためには食糧が必要である。長いあいだ食事をしないでいると体がだんだん弱ってきて、ついにはプレイヤーは死んでしまう。食糧を使うためのコマンドは『ｅ（食べる）』である。</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- Tab 6: Options -->
-        <div id="tab-options" class="ohta-tab-content space-y-4 hidden">
-          <h3 class="text-base font-bold text-amber-300">６．オプション</h3>
-          <p>
-            ローグには、ゲームの振舞いをさまざまに変えるために一連のオプションが用意されている。オプションを設定するには２通りの方法がある。１つはゲームの開始前に環境変数によって設定する方法であり、もう１つはゲーム中にオプションコマンド（<code>o</code>）で設定する方法である。
-          </p>
-          <div class="space-y-2 bg-gray-950/70 p-3 rounded-lg border border-gray-800 text-xs font-mono">
-            <p><b class="text-amber-300">jump:</b> 移動コマンドを実行したとき、移動が終了するまで表示を行わない。</p>
-            <p><b class="text-amber-300">passgo:</b> 部屋と部屋を結ぶ通路を移動するとき、曲がり角で止まらない。</p>
-            <p><b class="text-amber-300">tombstone:</b> プレイヤーが死んでしまったときに墓標を表示する。</p>
-            <p><b class="text-amber-300">color:</b> ゲームマップをカラーで表示する。</p>
-            <p><b class="text-amber-300">fruit:</b> 好物のくだものの名前。</p>
-            <p><b class="text-amber-300">name:</b> プレイヤーのニックネーム。最高得点のリストに載るときに使用される。</p>
-          </div>
-        </div>
-
-        <!-- Tab 7: Scoring & Bibliography -->
-        <div id="tab-scoring" class="ohta-tab-content space-y-4 hidden">
-          <h3 class="text-base font-bold text-amber-300">７．スコア</h3>
-          <p>
-            ローグでは、ゲームが終了したときにトップ１０のスコアを表示する。現在のゲームの結果がトップ１０にランクされた場合には、そのスコアが反転表示される。
-          </p>
-          <p>
-            ゲームのスコアは、ゲーム終了時にプレイヤーが持っている金額で決まる。『ｑ』コマンドでゲームを終了したときにはその金額すべてが得点になる。しかし、怪物との戦いに敗れてゲームが終了したときは、プレイヤーの亡きがらを近親者に送り届ける手数料として、洞窟の中の葬儀屋が１０％を徴収することになっている。このため金額すべてが得点になるわけではない。
-          </p>
-          <div class="pt-2 border-t border-gray-800 text-xs text-gray-400">
-            <h4 class="font-bold text-gray-300">８．参考文献</h4>
-            <p class="mt-1">・A Guide to the Dungeons of Doom (4.3 BSD) - Michael C. Toy / Kenneth C. R. C. Arnold<br />・ローグハンドブック（ゲームハンドブックシリーズ－３） - 竹山正寿・木村信行・太田昌孝著 株式会社ビー・エヌ・エヌ 発行</p>
-          </div>
-        </div>
-
-      </div>
-
-      <div class="pt-2 text-right border-t border-gray-800">
-        <button id="btn-close-ohta-doc-bottom" class="px-4 py-2 bg-gray-800 hover:bg-gray-700 rounded text-xs font-semibold text-gray-200 cursor-pointer">
+      <div class="pt-2.5 text-right border-t border-gray-800">
+        <button id="btn-close-ohta-doc-bottom" class="px-4 py-1.5 bg-gray-800 hover:bg-gray-700 border border-gray-700 rounded text-xs font-semibold text-gray-200 cursor-pointer">
           閉じる
         </button>
       </div>
     </div>
   </div>
 
-  <!-- Rogue Clone II History Modal (歴史と系譜) -->
-  <div id="history-modal" class="fixed inset-0 bg-black/85 flex items-center justify-center p-4 z-50 hidden">
-    <div class="bg-gray-900 border border-gray-700 rounded-xl max-w-3xl w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] flex flex-col font-serif">
-      <div class="flex items-center justify-between border-b border-gray-800 pb-3">
-        <h2 class="text-base sm:text-lg font-bold text-amber-400 font-mono tracking-wider">
-          Rogue Clone II の歴史と系譜 (HISTORY)
-        </h2>
+  <!-- Rogue Clone II History Modal (Content loaded from src/data/historyDoc.ts) -->
+  <div id="history-modal" class="fixed inset-0 bg-black/85 flex items-center justify-center p-3 sm:p-4 z-50 hidden">
+    <div class="bg-gray-900 border border-amber-700/75 rounded-xl max-w-3xl w-full p-5 sm:p-6 shadow-2xl space-y-3.5 max-h-[90vh] flex flex-col font-sans">
+      <div class="flex items-center justify-between border-b border-gray-800 pb-3 gap-2">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-amber-400">
+            Rogue Clone II の歴史と系譜
+          </h2>
+          <p class="text-[11px] text-gray-400 mt-0.5">1980年 BSD UNIX から WebAssembly 版まで</p>
+        </div>
         <button id="btn-close-history" class="text-gray-400 hover:text-white p-1 rounded text-lg cursor-pointer">✕</button>
       </div>
 
-      <div class="flex-1 overflow-y-auto space-y-4 text-xs sm:text-sm text-gray-300 leading-relaxed pr-2">
-        
-        <!-- Timeline Item 1 -->
-        <section class="space-y-1.5 bg-gray-950/70 p-3.5 rounded-lg border border-gray-800">
-          <div class="flex items-center gap-2">
-            <span class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-amber-900/80 text-amber-300">1980年</span>
-            <h3 class="text-sm font-bold text-gray-100 font-mono">オリジナル『Rogue』の誕生 (BSD UNIX)</h3>
-          </div>
-          <p class="text-gray-300 text-xs sm:text-sm leading-relaxed">
-            カリフォルニア大学バークレー校（UCB）にて、Michael Toy、Kenneth Arnold、Glenn Wichman らの手によって開発された。端末制御ライブラリ <code>curses</code> を駆使し、ASCII文字のみでダンジョン・怪物・品物を表現する画期的なRPGとして誕生。
-          </p>
-          <p class="text-gray-400 text-xs leading-relaxed">
-            「入るたびに形が変わるランダムダンジョン」「ターン制」「死んだら最初から（パーマデス）」という、現在『ローグライク』と呼ばれるジャンルのすべての基本概念を確立しました。また、vi エディタのカーソル移動（<code>hjkl</code>）をそのまま操作系に採用していたことから、プログラマの運指練習用としても世界中の大学・研究機関で熱狂的にプレイされました。
-          </p>
-        </section>
+      <div id="history-doc-body" class="flex-1 overflow-y-auto space-y-4 text-xs sm:text-sm text-gray-300 leading-7 pr-2"></div>
 
-        <!-- Timeline Item 2 -->
-        <section class="space-y-1.5 bg-gray-950/70 p-3.5 rounded-lg border border-gray-800">
-          <div class="flex items-center gap-2">
-            <span class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-indigo-900/80 text-indigo-300">1986〜1988年</span>
-            <h3 class="text-sm font-bold text-gray-100 font-mono">Timothy Stoehr 氏による『Rogue Clone』再実装</h3>
-          </div>
-          <p class="text-gray-300 text-xs sm:text-sm leading-relaxed">
-            当時、オリジナル版 Rogue のソースコードは非公開の商業扱いとなり、UNIX への同梱が停止。Rogue の魅力に取り憑かれた Timothy Stoehr 氏が、オリジナル版の仕様や画面の挙動を一から C 言語で再実装し、PDS (Public Domain Software) として公開したのが『Rogue Clone』です。
-          </p>
-        </section>
-
-        <!-- Timeline Item 3 -->
-        <section class="space-y-1.5 bg-gray-950/70 p-3.5 rounded-lg border border-gray-800">
-          <div class="flex items-center gap-2">
-            <span class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-emerald-900/80 text-emerald-300">1988〜1989年</span>
-            <h3 class="text-sm font-bold text-gray-100 font-mono">太田純 氏による『日本語版ローグ・クローンII』とパソコン通信ブーム</h3>
-          </div>
-          <p class="text-gray-300 text-xs sm:text-sm leading-relaxed">
-            太田純 氏が『Rogue Clone II』のメッセージを美しい日本語にローカライズし、PC-9801 / MS-DOS 向けに移植。大学・企業間パケット通信網 JUNET および草創期のパソコン通信（NIFTY-Serve 等）で公開されました。
-          </p>
-          <p class="text-gray-400 text-xs leading-relaxed">
-            翌1989年には、エスケープシーケンスによるカラー表示に対応した『ローグ・クローン２』を発表。親しみやすい日本語と絶妙なゲームバランスが絶大な支持を集め、日本国内で爆発的なローグブームが巻き起こりました。この太田純 氏の日本語版が、後にチュンソフトの『トルネコの大冒険』や『風来のシレン』をはじめとする「不思議なダンジョン」シリーズを生み出す直接的な原動力となりました。
-          </p>
-        </section>
-
-        <!-- Timeline Item 4 -->
-        <section class="space-y-1.5 bg-gray-950/70 p-3.5 rounded-lg border border-gray-800">
-          <div class="flex items-center gap-2">
-            <span class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-purple-900/80 text-purple-300">1990〜2000年代</span>
-            <h3 class="text-sm font-bold text-gray-100 font-mono">データ分離版・メンテナンス・UTF-8化への進化</h3>
-          </div>
-          <ul class="text-gray-400 text-xs space-y-1 list-disc list-inside">
-            <li><b class="text-gray-300">データ分離版（伊藤康史 氏）:</b> メッセージや品物データをソースコードから外部データ化し、拡張性を向上。</li>
-            <li><b class="text-gray-300">rogueclone2s（FUNABARA Masao 氏）:</b> 各種バグ修正と近代的な C コンパイラへの対応メンテナンス。</li>
-            <li><b class="text-gray-300">UTF-8完全対応版（Naohiro Aota 氏、鈴木維一郎 氏）:</b> 現代の Linux / macOS / 64bit OS 環境で動作するよう、ソースとリソース全般を UTF-8 に刷新。</li>
-          </ul>
-        </section>
-
-        <!-- Timeline Item 5 -->
-        <section class="space-y-1.5 bg-gray-950/70 p-3.5 rounded-lg border border-gray-800">
-          <div class="flex items-center gap-2">
-            <span class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-blue-900/80 text-blue-300">2026年</span>
-            <h3 class="text-sm font-bold text-gray-100 font-mono">Webブラウザ版の公開</h3>
-          </div>
-          <p class="text-gray-300 text-xs sm:text-sm leading-relaxed">
-            現代の Web ブラウザ上でも気軽に Rogue Clone II をプレイできるようにした拙作（WebAssembly + TypeScript）です。
-          </p>
-          <p class="text-gray-400 text-xs leading-relaxed">
-            モダンタイルとクラシック ASCII の切り替えやスマートフォンでのタッチ操作に対応し、インストール不要でブラウザから遊べるように移植しました。
-          </p>
-        </section>
-
-      </div>
-
-      <div class="pt-2 text-right border-t border-gray-800 font-mono">
-        <button id="btn-close-history-bottom" class="px-4 py-2 bg-gray-800 hover:bg-gray-700 rounded text-xs font-semibold text-gray-200 cursor-pointer">
+      <div class="pt-2.5 text-right border-t border-gray-800">
+        <button id="btn-close-history-bottom" class="px-4 py-1.5 bg-gray-800 hover:bg-gray-700 border border-gray-700 rounded text-xs font-semibold text-gray-200 cursor-pointer">
           閉じる
         </button>
       </div>
     </div>
   </div>
 
-  <!-- Concise Quick Manual Modal (簡易操作手引き) -->
-  <div id="manual-modal" class="fixed inset-0 bg-black/85 flex items-center justify-center p-4 z-50 hidden">
-    <div class="bg-gray-900 border border-gray-700 rounded-xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[85vh] flex flex-col">
-      <div class="flex items-center justify-between border-b border-gray-800 pb-3">
-        <h2 class="text-base sm:text-lg font-bold text-amber-400">
-          簡易操作手引き
-        </h2>
+  <!-- Concise Quick Manual Modal -->
+  <div id="manual-modal" class="fixed inset-0 bg-black/85 flex items-center justify-center p-3 sm:p-4 z-50 hidden">
+    <div class="bg-gray-900 border border-amber-700/75 rounded-xl max-w-3xl w-full p-5 sm:p-6 shadow-2xl space-y-3.5 max-h-[90vh] flex flex-col font-sans">
+      <div class="flex items-center justify-between border-b border-gray-800 pb-3 gap-2">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-amber-400">簡易操作手引き</h2>
+          <p class="text-[11px] text-gray-400 mt-0.5">モダン操作（マウス・タッチ）・キーボードコマンド早見表</p>
+        </div>
         <button id="btn-close-manual" class="text-gray-400 hover:text-white p-1 rounded text-lg cursor-pointer">✕</button>
       </div>
 
-      <div class="flex-1 overflow-y-auto space-y-4 text-xs sm:text-sm text-gray-300 leading-relaxed pr-2">
-        
-        <!-- Important distinction alert -->
-        <div class="p-3 bg-amber-950/50 border border-amber-800/80 rounded-lg space-y-1">
-          <h4 class="font-bold text-amber-300">
-            重要：小文字 と 大文字 の違い
-          </h4>
-          <p class="text-gray-300 text-xs">
-            Rogue では同じアルファベットでも小文字と大文字でまったく異なる動作になります。
+      <div class="flex-1 overflow-y-auto space-y-4 text-xs sm:text-sm text-gray-300 leading-7 pr-2">
+        <section class="bg-indigo-950/40 border border-indigo-800/70 border-l-2 border-l-indigo-400 rounded-lg p-3.5 space-y-2">
+          <h3 class="text-xs sm:text-sm font-bold text-indigo-300">モダン操作（マウス・タッチだけで遊べます）</h3>
+          <ul class="space-y-1 text-xs leading-6 text-gray-200 list-disc list-inside">
+            <li><b class="text-amber-200">移動・攻撃:</b> 床をクリック／タップするとその場所まで自動で移動します。隣接するモンスターをクリック／タップすると攻撃します。</li>
+            <li><b class="text-amber-200">持ち物の使用:</b> 画面右（スマホは下部の「持物」ボタン）の持ち物パネルから、飲む・読む・装備・投げる・振るなどをワンクリックで実行できます。</li>
+            <li><b class="text-amber-200">視点切替とクイック操作:</b> 「追従」モードにするとプレイヤー周囲を大きく表示できます。スマホでは下部のクイックバー（拾う・探索・休む・降り・追従・持物）や、必要に応じて仮想パッドも利用できます。</li>
+            <li><b class="text-amber-200">名前表示:</b> モダン表示ではモンスターや品物にカーソルを合わせると名前が表示されます。</li>
+          </ul>
+        </section>
+
+        <div class="bg-gray-950/80 border border-gray-800 border-l-2 border-l-amber-500/80 rounded-lg p-3.5 space-y-1">
+          <h4 class="text-xs font-bold text-amber-300">キーボード操作の重要ポイント：小文字 と 大文字 の違い</h4>
+          <p class="text-gray-300 text-xs sm:text-sm leading-6">
+            Rogue では同じアルファベットでも小文字と大文字でまったく異なる動作になります（例：<code class="px-1 py-0.5 rounded bg-gray-800 border border-gray-700 text-amber-300 font-mono">w</code> は武器装備、<code class="px-1 py-0.5 rounded bg-gray-800 border border-gray-700 text-amber-300 font-mono">W</code> は鎧を着る）。
           </p>
         </div>
 
-        <!-- Movement Table -->
-        <section class="space-y-2">
-          <h3 class="text-sm font-bold text-amber-400 border-b border-gray-800 pb-1">移動 & 高速移動 (走る)</h3>
+        <section class="space-y-2.5">
+          <h3 class="text-sm font-bold text-amber-300 border-b border-gray-800 pb-1.5">移動 &amp; 高速移動（走る）</h3>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-            <div class="bg-gray-800/60 p-2 rounded border border-gray-700">
-              <span class="text-gray-400 block">左移動:</span>
-              <code>h</code> / <code>←</code>
-              <span class="text-amber-400 block font-bold mt-1">走る: <code>Ctrl+←</code> / <code>H</code></span>
+            <div class="bg-gray-950/75 p-2.5 rounded-lg border border-gray-800 space-y-1">
+              <span class="text-gray-400 block">左移動</span>
+              <div><code class="px-1.5 py-0.5 rounded bg-gray-800 border border-gray-700 text-amber-300 font-mono">h</code> / <code class="px-1.5 py-0.5 rounded bg-gray-800 border border-gray-700 text-amber-300 font-mono">←</code></div>
+              <div class="text-amber-200/90 text-[11px] pt-0.5">走る: <code class="px-1 py-0.5 rounded bg-gray-800 border border-gray-700 font-mono">H</code></div>
             </div>
-            <div class="bg-gray-800/60 p-2 rounded border border-gray-700">
-              <span class="text-gray-400 block">下移動:</span>
-              <code>j</code> / <code>↓</code>
-              <span class="text-amber-400 block font-bold mt-1">走る: <code>Ctrl+↓</code> / <code>J</code></span>
+            <div class="bg-gray-950/75 p-2.5 rounded-lg border border-gray-800 space-y-1">
+              <span class="text-gray-400 block">下移動</span>
+              <div><code class="px-1.5 py-0.5 rounded bg-gray-800 border border-gray-700 text-amber-300 font-mono">j</code> / <code class="px-1.5 py-0.5 rounded bg-gray-800 border border-gray-700 text-amber-300 font-mono">↓</code></div>
+              <div class="text-amber-200/90 text-[11px] pt-0.5">走る: <code class="px-1 py-0.5 rounded bg-gray-800 border border-gray-700 font-mono">J</code></div>
             </div>
-            <div class="bg-gray-800/60 p-2 rounded border border-gray-700">
-              <span class="text-gray-400 block">上移動:</span>
-              <code>k</code> / <code>↑</code>
-              <span class="text-amber-400 block font-bold mt-1">走る: <code>Ctrl+↑</code> / <code>K</code></span>
+            <div class="bg-gray-950/75 p-2.5 rounded-lg border border-gray-800 space-y-1">
+              <span class="text-gray-400 block">上移動</span>
+              <div><code class="px-1.5 py-0.5 rounded bg-gray-800 border border-gray-700 text-amber-300 font-mono">k</code> / <code class="px-1.5 py-0.5 rounded bg-gray-800 border border-gray-700 text-amber-300 font-mono">↑</code></div>
+              <div class="text-amber-200/90 text-[11px] pt-0.5">走る: <code class="px-1 py-0.5 rounded bg-gray-800 border border-gray-700 font-mono">K</code></div>
             </div>
-            <div class="bg-gray-800/60 p-2 rounded border border-gray-700">
-              <span class="text-gray-400 block">右移動:</span>
-              <code>l</code> / <code>→</code>
-              <span class="text-amber-400 block font-bold mt-1">走る: <code>Ctrl+→</code> / <code>L</code></span>
+            <div class="bg-gray-950/75 p-2.5 rounded-lg border border-gray-800 space-y-1">
+              <span class="text-gray-400 block">右移動</span>
+              <div><code class="px-1.5 py-0.5 rounded bg-gray-800 border border-gray-700 text-amber-300 font-mono">l</code> / <code class="px-1.5 py-0.5 rounded bg-gray-800 border border-gray-700 text-amber-300 font-mono">→</code></div>
+              <div class="text-amber-200/90 text-[11px] pt-0.5">走る: <code class="px-1 py-0.5 rounded bg-gray-800 border border-gray-700 font-mono">L</code></div>
             </div>
           </div>
-          <p class="text-[11px] text-gray-400">斜め移動: <code>y</code>(左上), <code>u</code>(右上), <code>b</code>(左下), <code>n</code>(右下) またはテンキー (7, 9, 1, 3)</p>
+          <p class="text-xs text-gray-400">斜め移動: <code class="px-1 py-0.5 rounded bg-gray-800 border border-gray-700 text-amber-300 font-mono">y</code>(左上) <code class="px-1 py-0.5 rounded bg-gray-800 border border-gray-700 text-amber-300 font-mono">u</code>(右上) <code class="px-1 py-0.5 rounded bg-gray-800 border border-gray-700 text-amber-300 font-mono">b</code>(左下) <code class="px-1 py-0.5 rounded bg-gray-800 border border-gray-700 text-amber-300 font-mono">n</code>(右下) またはテンキー (7, 9, 1, 3) ／ <code class="px-1 py-0.5 rounded bg-gray-800 border border-gray-700 text-amber-300 font-mono">Ctrl+矢印</code> でも高速移動できます。</p>
         </section>
 
-        <!-- Command comparison -->
         <section class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <!-- Lowercase -->
-          <div class="bg-gray-950/60 p-3 rounded-lg border border-gray-800 space-y-1.5">
-            <h4 class="text-xs font-bold text-indigo-300 border-b border-gray-800 pb-1">小文字</h4>
-            <ul class="space-y-1 text-xs">
-              <li><code>w</code> : 武器を装備する</li>
-              <li><code>r</code> : 巻物を読む</li>
-              <li><code>q</code> : 薬（水薬）を飲む</li>
-              <li><code>z</code> : 杖を振る (Zap)</li>
-              <li><code>e</code> : 食料を食べる</li>
-              <li><code>s</code> : 周囲を探索する</li>
-              <li><code>d</code> : 持ち物を足元に置く</li>
-              <li><code>,</code> : 足元の品物を拾う</li>
-              <li><code>.</code> : 1ターン休む (足踏み)</li>
-              <li><code>i</code> : 持ち物一覧</li>
-              <li><code>o</code> : オプション設定</li>
+          <div class="bg-gray-950/75 p-3.5 rounded-lg border border-gray-800 space-y-2">
+            <h4 class="text-xs font-bold text-amber-300 border-b border-gray-800 pb-1.5">小文字コマンド</h4>
+            <ul class="space-y-1.5 text-xs">
+              <li><code class="px-1.5 py-0.5 rounded bg-gray-800 border border-gray-700 text-amber-300 font-mono mr-1.5">w</code>武器を装備する</li>
+              <li><code class="px-1.5 py-0.5 rounded bg-gray-800 border border-gray-700 text-amber-300 font-mono mr-1.5">r</code>巻物を読む</li>
+              <li><code class="px-1.5 py-0.5 rounded bg-gray-800 border border-gray-700 text-amber-300 font-mono mr-1.5">q</code>薬（水薬）を飲む</li>
+              <li><code class="px-1.5 py-0.5 rounded bg-gray-800 border border-gray-700 text-amber-300 font-mono mr-1.5">z</code>杖を振る (Zap)</li>
+              <li><code class="px-1.5 py-0.5 rounded bg-gray-800 border border-gray-700 text-amber-300 font-mono mr-1.5">e</code>食料を食べる</li>
+              <li><code class="px-1.5 py-0.5 rounded bg-gray-800 border border-gray-700 text-amber-300 font-mono mr-1.5">s</code>周囲を探索する</li>
+              <li><code class="px-1.5 py-0.5 rounded bg-gray-800 border border-gray-700 text-amber-300 font-mono mr-1.5">d</code>持ち物を足元に置く</li>
+              <li><code class="px-1.5 py-0.5 rounded bg-gray-800 border border-gray-700 text-amber-300 font-mono mr-1.5">,</code>足元の品物を拾う</li>
+              <li><code class="px-1.5 py-0.5 rounded bg-gray-800 border border-gray-700 text-amber-300 font-mono mr-1.5">.</code>1ターン休む（足踏み）</li>
+              <li><code class="px-1.5 py-0.5 rounded bg-gray-800 border border-gray-700 text-amber-300 font-mono mr-1.5">i</code>持ち物一覧</li>
+              <li><code class="px-1.5 py-0.5 rounded bg-gray-800 border border-gray-700 text-amber-300 font-mono mr-1.5">o</code>オプション設定</li>
             </ul>
           </div>
 
-          <!-- Uppercase -->
-          <div class="bg-gray-950/60 p-3 rounded-lg border border-gray-800 space-y-1.5">
-            <h4 class="text-xs font-bold text-amber-300 border-b border-gray-800 pb-1">大文字</h4>
-            <ul class="space-y-1 text-xs">
-              <li><code>&gt;</code> (Shift+.): 階段を降りる</li>
-              <li><code>&lt;</code> (Shift+,): 階段を登る (魔除け所持時)</li>
-              <li><code>W</code> (Shift+w): 鎧を着る</li>
-              <li><code>T</code> (Shift+t): 鎧を脱ぐ</li>
-              <li><code>P</code> (Shift+p): 指輪をはめる</li>
-              <li><code>R</code> (Shift+r): 指輪を外す</li>
-              <li><code>S</code> (Shift+s): ゲームをセーブ中断</li>
-              <li><code>Q</code> (Shift+q): 冒険を終了する</li>
-              <li><code>D</code> (Shift+d): 識別済み品物一覧</li>
-              <li><code>F</code> (Shift+f): 死ぬまで怪物と戦う</li>
-              <li><code>^P</code> (Cmd+p): 直前のメッセージ再表示</li>
-              <li><code>^R</code> (Cmd+r): 画面再描画</li>
+          <div class="bg-gray-950/75 p-3.5 rounded-lg border border-gray-800 space-y-2">
+            <h4 class="text-xs font-bold text-amber-300 border-b border-gray-800 pb-1.5">大文字 &amp; Ctrl コマンド</h4>
+            <ul class="space-y-1.5 text-xs">
+              <li><code class="px-1.5 py-0.5 rounded bg-gray-800 border border-gray-700 text-amber-300 font-mono mr-1.5">&gt;</code>階段を降りる (Shift+.)</li>
+              <li><code class="px-1.5 py-0.5 rounded bg-gray-800 border border-gray-700 text-amber-300 font-mono mr-1.5">&lt;</code>階段を登る（魔除け所持時）</li>
+              <li><code class="px-1.5 py-0.5 rounded bg-gray-800 border border-gray-700 text-amber-300 font-mono mr-1.5">W</code>鎧を着る (Shift+w)</li>
+              <li><code class="px-1.5 py-0.5 rounded bg-gray-800 border border-gray-700 text-amber-300 font-mono mr-1.5">T</code>鎧を脱ぐ (Shift+t)</li>
+              <li><code class="px-1.5 py-0.5 rounded bg-gray-800 border border-gray-700 text-amber-300 font-mono mr-1.5">P</code>指輪をはめる (Shift+p)</li>
+              <li><code class="px-1.5 py-0.5 rounded bg-gray-800 border border-gray-700 text-amber-300 font-mono mr-1.5">R</code>指輪を外す (Shift+r)</li>
+              <li><code class="px-1.5 py-0.5 rounded bg-gray-800 border border-gray-700 text-amber-300 font-mono mr-1.5">S</code>ゲームをセーブ中断</li>
+              <li><code class="px-1.5 py-0.5 rounded bg-gray-800 border border-gray-700 text-amber-300 font-mono mr-1.5">Q</code>冒険を終了する</li>
+              <li><code class="px-1.5 py-0.5 rounded bg-gray-800 border border-gray-700 text-amber-300 font-mono mr-1.5">D</code>識別済み品物一覧</li>
+              <li><code class="px-1.5 py-0.5 rounded bg-gray-800 border border-gray-700 text-amber-300 font-mono mr-1.5">F</code>死ぬまで怪物と戦う</li>
+              <li><code class="px-1.5 py-0.5 rounded bg-gray-800 border border-gray-700 text-amber-300 font-mono mr-1.5">^P</code>直前のメッセージ再表示</li>
+              <li><code class="px-1.5 py-0.5 rounded bg-gray-800 border border-gray-700 text-amber-300 font-mono mr-1.5">^R</code>画面再描画</li>
             </ul>
           </div>
         </section>
-
       </div>
 
-      <div class="pt-2 text-right border-t border-gray-800">
-        <button id="btn-close-manual-bottom" class="px-4 py-2 bg-gray-800 hover:bg-gray-700 rounded text-xs font-semibold text-gray-200 cursor-pointer">
+      <div class="pt-2.5 text-right border-t border-gray-800">
+        <button id="btn-close-manual-bottom" class="px-4 py-1.5 bg-gray-800 hover:bg-gray-700 border border-gray-700 rounded text-xs font-semibold text-gray-200 cursor-pointer">
           閉じる
         </button>
       </div>
     </div>
   </div>
 
-  <!-- Score Ranking & Game Over Modal (Retro Terminal) -->
+  <!-- Score Ranking & Game Over Modal -->
   <div id="score-modal" class="fixed inset-0 bg-black/90 flex items-center justify-center p-4 z-50 hidden">
     <div class="retro-frame max-w-2xl w-full p-5 sm:p-6 rounded-lg space-y-4 shadow-2xl flex flex-col max-h-[90vh]">
       <div class="flex items-center justify-between border-b border-amber-900/60 pb-3">
@@ -976,19 +748,14 @@
         <button id="btn-close-scores" class="text-gray-400 hover:text-white p-1 rounded text-lg cursor-pointer">✕</button>
       </div>
 
-      <!-- Latest Run Box (Dynamically injected on game over) -->
       <div id="latest-run-box" class="hidden space-y-2"></div>
 
-      <!-- High Scores Section Header -->
       <div class="text-xs font-bold text-gray-400 font-mono tracking-wider flex items-center justify-between">
         <span>── 歴代の冒険者記録 (TOP SCORES) ──</span>
         <span class="text-[11px] text-gray-500 font-normal">上位20件</span>
       </div>
 
-      <!-- High Scores Scrollable List -->
-      <div id="scores-list" class="flex-1 overflow-y-auto space-y-1.5 text-xs pr-1 font-mono">
-        <!-- Dynamically generated scores -->
-      </div>
+      <div id="scores-list" class="flex-1 overflow-y-auto space-y-1.5 text-xs pr-1 font-mono"></div>
 
       <div class="pt-3 flex items-center justify-between border-t border-amber-900/60 font-mono">
         <button id="btn-retry-game" class="px-4 py-2.5 retro-btn-primary font-bold rounded text-xs cursor-pointer">
@@ -1000,6 +767,169 @@
       </div>
     </div>
   </div>
+
+  <!-- Item Rename Dialog (Japanese IME supported) -->
+  <div id="name-item-modal" class="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50 hidden">
+    <div class="bg-gray-900 border border-teal-700/80 rounded-xl max-w-sm w-full p-4 shadow-2xl space-y-3">
+      <div class="flex items-center justify-between border-b border-gray-800 pb-2">
+        <h2 id="name-item-title" class="text-sm font-bold text-teal-300">品物に名前をつける (c)</h2>
+        <button id="btn-close-name-item" type="button" class="text-gray-400 hover:text-white px-1 text-base cursor-pointer">✕</button>
+      </div>
+      <div id="name-item-target" class="text-xs text-gray-300 bg-gray-950/80 border border-gray-800 rounded px-2.5 py-1.5 font-mono break-words"></div>
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-xs">
+          <label id="name-item-label" for="name-item-input" class="text-gray-400">付ける名前（日本語・英数字）</label>
+          <span id="name-item-byte-count" class="font-mono text-[11px] text-gray-400">0/24バイト</span>
+        </div>
+        <input id="name-item-input" type="text" class="w-full bg-gray-950 border border-gray-700 focus:border-teal-500 rounded px-3 py-2 text-sm text-gray-100 focus:outline-hidden" placeholder="例: 回復、識別、テレポ（全角8文字まで）" />
+        <p id="name-item-byte-warning" class="hidden text-[11px] text-red-400">名前が長すぎます（UTF-8で24バイト以内／全角約8文字まで）</p>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button id="btn-name-item-cancel" type="button" class="px-3 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-xs font-semibold text-gray-300 border border-gray-700 cursor-pointer">
+          キャンセル
+        </button>
+        <button id="btn-name-item-ok" type="button" class="px-3 py-1.5 rounded bg-teal-700 hover:bg-teal-600 text-xs font-bold text-white cursor-pointer">
+          決定
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Monster & Item Encyclopedia Modal (図鑑) -->
+  <div id="compendium-modal" class="fixed inset-0 bg-black/85 flex items-center justify-center p-3 sm:p-4 z-50 hidden">
+    <div class="bg-gray-900 border border-amber-700/80 rounded-xl max-w-4xl w-full p-4 sm:p-6 shadow-2xl space-y-3 max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between border-b border-gray-800 pb-2.5 gap-2">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-amber-400">モンスター・品物図鑑</h2>
+          <p id="compendium-summary" class="text-[11px] text-gray-400 font-mono">モンスター 0/26 ・ 識別済み品物 0/62</p>
+        </div>
+        <button id="btn-close-compendium" type="button" class="text-gray-400 hover:text-white p-1 rounded text-lg cursor-pointer">✕</button>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-800 pb-2 text-xs">
+        <div class="flex flex-wrap gap-1">
+          <button data-compendium-tab="monsters" class="compendium-tab-btn px-2.5 py-1 bg-amber-600 text-gray-950 rounded font-semibold cursor-pointer">モンスター</button>
+          <button data-compendium-tab="scrolls" class="compendium-tab-btn px-2.5 py-1 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded font-semibold cursor-pointer">巻物</button>
+          <button data-compendium-tab="potions" class="compendium-tab-btn px-2.5 py-1 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded font-semibold cursor-pointer">水薬</button>
+          <button data-compendium-tab="wands" class="compendium-tab-btn px-2.5 py-1 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded font-semibold cursor-pointer">杖</button>
+          <button data-compendium-tab="rings" class="compendium-tab-btn px-2.5 py-1 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded font-semibold cursor-pointer">指輪</button>
+          <button data-compendium-tab="gear" class="compendium-tab-btn px-2.5 py-1 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded font-semibold cursor-pointer">武器・鎧</button>
+          <button data-compendium-tab="traps" class="compendium-tab-btn px-2.5 py-1 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded font-semibold cursor-pointer">罠</button>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <label for="compendium-spoiler-mode" class="text-[11px] text-gray-400">表示:</label>
+          <select id="compendium-spoiler-mode" class="bg-gray-950 border border-gray-700 rounded px-2 py-1 text-[11px] text-gray-200 cursor-pointer">
+            <option value="minimal">ネタバレ防止（名前＋使用文）</option>
+            <option value="standard">標準（効果・特徴も表示）</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="compendium-body" class="flex-1 overflow-y-auto pr-1"></div>
+
+      <div class="pt-2 flex items-center justify-between border-t border-gray-800">
+        <button id="btn-reset-compendium" type="button" class="px-3 py-1.5 bg-red-950/70 hover:bg-red-900/80 border border-red-800/70 rounded text-xs text-red-200 cursor-pointer">
+          図鑑をリセット
+        </button>
+        <button id="btn-close-compendium-bottom" type="button" class="px-4 py-1.5 bg-gray-800 hover:bg-gray-700 rounded text-xs font-semibold text-gray-200 cursor-pointer">
+          閉じる
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Achievements & Cosmetics Modal -->
+  <div id="achievements-modal" class="fixed inset-0 bg-black/85 flex items-center justify-center p-3 sm:p-4 z-50 hidden">
+    <div class="bg-gray-900 border border-amber-700/80 rounded-xl max-w-4xl w-full p-4 sm:p-6 shadow-2xl space-y-3 max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between border-b border-gray-800 pb-2.5 gap-2">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-amber-400">実績 &amp; コスメカスタマイズ</h2>
+          <p id="achievements-summary" class="text-[11px] text-gray-400 font-mono">達成 0/24 (0%)</p>
+        </div>
+        <button id="btn-close-achievements" type="button" class="text-gray-400 hover:text-white p-1 rounded text-lg cursor-pointer">✕</button>
+      </div>
+
+      <div class="flex flex-wrap gap-1.5 border-b border-gray-800 pb-2 text-xs">
+        <button data-ach-tab="achievements" class="achievements-main-tab px-3 py-1.5 bg-amber-600 text-gray-950 rounded font-semibold cursor-pointer">実績一覧 (24)</button>
+        <button data-ach-tab="cosmetics" class="achievements-main-tab px-3 py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded font-semibold cursor-pointer">見た目・コスメ設定</button>
+      </div>
+
+      <div id="achievements-body" class="flex-1 overflow-y-auto pr-1"></div>
+
+      <div class="pt-2 text-right border-t border-gray-800">
+        <button id="btn-close-achievements-bottom" type="button" class="px-4 py-1.5 bg-gray-800 hover:bg-gray-700 rounded text-xs font-semibold text-gray-200 cursor-pointer">
+          閉じる
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Friendly Bug Report & Feedback Modal -->
+  <div id="feedback-modal" class="fixed inset-0 bg-black/85 flex items-center justify-center p-3 sm:p-4 z-50 hidden">
+    <div class="bg-gray-900 border border-teal-700/80 rounded-xl max-w-md w-full p-4 sm:p-5 shadow-2xl space-y-3.5 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-gray-800 pb-2.5">
+        <div>
+          <h2 class="text-base font-bold text-teal-300">不具合・ご意見の報告</h2>
+          <p class="text-[11px] text-gray-400 mt-0.5">気になったことをそのまま短く送れます</p>
+        </div>
+        <button id="btn-close-feedback" type="button" class="text-gray-400 hover:text-white p-1 rounded text-lg cursor-pointer">✕</button>
+      </div>
+
+      <div class="space-y-1.5">
+        <div class="text-xs text-gray-400 font-semibold">1. 種類を選ぶ</div>
+        <div class="grid grid-cols-2 gap-1.5 text-xs">
+          <button type="button" data-cat="不具合・バグ" class="feedback-cat-btn px-2.5 py-1.5 rounded border font-semibold cursor-pointer bg-amber-600 text-gray-950 border-amber-400">不具合・バグ</button>
+          <button type="button" data-cat="画面の見やすさ・操作" class="feedback-cat-btn px-2.5 py-1.5 rounded border font-semibold cursor-pointer bg-gray-800 text-gray-300 border-gray-700 hover:bg-gray-700">画面・操作性</button>
+          <button type="button" data-cat="音・BGM" class="feedback-cat-btn px-2.5 py-1.5 rounded border font-semibold cursor-pointer bg-gray-800 text-gray-300 border-gray-700 hover:bg-gray-700">音・BGM</button>
+          <button type="button" data-cat="ご要望・感想" class="feedback-cat-btn px-2.5 py-1.5 rounded border font-semibold cursor-pointer bg-gray-800 text-gray-300 border-gray-700 hover:bg-gray-700">ご要望・感想</button>
+        </div>
+      </div>
+
+      <div class="space-y-1.5">
+        <label for="feedback-message" class="block text-xs text-gray-400 font-semibold">2. 状況やご意見を書く</label>
+        <textarea id="feedback-message" rows="4" class="w-full bg-gray-950 border border-gray-700 focus:border-teal-500 rounded-lg p-2.5 text-xs sm:text-sm text-gray-100 focus:outline-hidden resize-y select-text" placeholder="例：スマホで巻物を読んだら画面が止まった、ボタンが押しにくい、など"></textarea>
+      </div>
+
+      <label class="flex items-start gap-2 text-xs text-gray-300 bg-gray-950/70 border border-gray-800 rounded-lg p-2.5 cursor-pointer">
+        <input type="checkbox" id="feedback-include-env" checked class="mt-0.5 rounded bg-gray-800 border-gray-600 text-teal-500 focus:ring-0 cursor-pointer" />
+        <span>
+          <span class="font-semibold text-gray-200">画面サイズや現在の階層などを自動で添える</span>
+          <span class="block text-[10px] text-gray-400 mt-0.5">個人情報は含まれません。原因を調べやすくなります。</span>
+        </span>
+      </label>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
+        <button id="btn-feedback-mailto" type="button" class="py-2.5 px-3 rounded-lg bg-teal-700 hover:bg-teal-600 text-white font-bold text-xs cursor-pointer shadow">
+          メールアプリで送る
+        </button>
+        <button id="btn-feedback-copy" type="button" class="py-2.5 px-3 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-100 border border-gray-600 font-bold text-xs cursor-pointer">
+          報告内容をコピーする
+        </button>
+      </div>
+
+      <p id="feedback-copy-status" class="hidden text-xs text-emerald-300 bg-emerald-950/60 border border-emerald-700/70 rounded-lg px-3 py-2"></p>
+
+      <div class="bg-gray-950/80 border border-gray-800 rounded-lg px-3 py-2 flex items-center justify-between gap-2 text-[11px]">
+        <div class="min-w-0">
+          <span class="text-gray-400 block text-[10px]">送り先メールアドレス</span>
+          <span id="feedback-email-display" class="text-amber-300 font-mono select-all break-all"></span>
+        </div>
+        <button id="btn-feedback-copy-email" type="button" class="shrink-0 px-2.5 py-1 rounded bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-700 font-semibold cursor-pointer">
+          宛先コピー
+        </button>
+      </div>
+
+      <div class="flex items-center justify-between pt-2 border-t border-gray-800 text-[11px]">
+        <a id="btn-feedback-github" href="#" class="text-gray-400 hover:text-gray-200 underline">GitHubから報告（開発者向け）</a>
+        <button id="btn-close-feedback-bottom" type="button" class="px-3.5 py-1.5 bg-gray-800 hover:bg-gray-700 rounded text-xs font-semibold text-gray-200 cursor-pointer">
+          閉じる
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Non-blocking Achievement Unlock Toast -->
+  <div id="achievement-toast" class="hidden fixed bottom-4 right-4 z-50 w-72 max-w-[90vw] p-3 rounded-xl bg-gray-950/95 border border-amber-500/80 shadow-2xl cursor-pointer transition-all duration-300 opacity-0 translate-y-3 hover:border-amber-400"></div>
 
   <script type="module" src="/src/main.ts"></script>
 </body>

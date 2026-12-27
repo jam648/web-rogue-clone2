@@ -23,6 +23,7 @@
 #include "object.h"
 #include "ring.h"
 #include "use.h"
+#include "wasm_bridge.h"
 
 char *curse_message = mesg[85];
 
@@ -240,7 +241,14 @@ next_avail_ichar(void)
 void
 wait_for_ack(void)
 {
+    int prev_state = wasm_get_input_state();
+    unsigned short prev_mask = (unsigned short)wasm_get_pack_mask();
+    wasm_set_input_state(WASM_INPUT_MORE);
     (void)rgetchar();
+    if (prev_state == WASM_INPUT_PACK) {
+	wasm_set_pack_mask(prev_mask);
+    }
+    wasm_set_input_state(prev_state);
 }
 
 int
@@ -296,6 +304,8 @@ pack_letter(char *prompt, unsigned short mask)
     }
 
     message(prompt, 0);
+    wasm_set_pack_mask(mask);
+    wasm_set_input_state(WASM_INPUT_PACK);
     refresh();
 
     for (;;) {
@@ -305,6 +315,7 @@ pack_letter(char *prompt, unsigned short mask)
 	}
 	sound_bell();
     }
+    wasm_set_input_state(WASM_INPUT_NONE);
 
     /* Restore background */
     for (row = 0; row < i; row++) {

@@ -22,6 +22,7 @@
 #include "move.h"
 #include "object.h"
 #include "pack.h"
+#include "wasm_bridge.h"
 
 #define	CTRL(c)	((c) & 037)
 
@@ -107,10 +108,12 @@ get_direction(void)
 {
     int dir;
 
+    wasm_set_input_state(WASM_INPUT_DIRECTION);
     message(mesg[55], 0);
     while (!is_direction(dir = rgetchar())) {
 	sound_bell();
     }
+    wasm_set_input_state(WASM_INPUT_NONE);
     check_message();
     return dir;
 }
@@ -176,6 +179,7 @@ do_input_line(boolean is_msg, int row, int col, char *prompt, char *insert,
 	refresh();
     }
 
+    wasm_set_input_state(WASM_INPUT_TEXT);
     for (;;) {
 	if (first_ch) {
 	    ch = first_ch;
@@ -193,6 +197,7 @@ do_input_line(boolean is_msg, int row, int col, char *prompt, char *insert,
 	    } else {
 		buf[0] = '\0';
 	    }
+	    wasm_set_input_state(WASM_INPUT_NONE);
 	    if (is_msg) {
 		check_message();
 	    }
@@ -252,6 +257,7 @@ do_input_line(boolean is_msg, int row, int col, char *prompt, char *insert,
 	refresh();
     }
 
+    wasm_set_input_state(WASM_INPUT_NONE);
     if (is_msg) {
 	check_message();
     }

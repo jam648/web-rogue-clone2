@@ -21,6 +21,7 @@
 #include "pack.h"
 #include "random.h"
 #include "use.h"
+#include "wasm_bridge.h"
 
 char *left_or_right = mesg[158];
 char *no_ring = mesg[159];
@@ -60,6 +61,7 @@ put_on_ring(void)
     if (r_rings == 1) {
 	ch = (rogue.left_ring ? 'r' : 'l');
     } else {
+	wasm_set_input_state(WASM_INPUT_HAND);
 	message(left_or_right, 0);
 	do {
 	    ch = rgetchar();
@@ -71,6 +73,7 @@ put_on_ring(void)
 #endif /* JAPAN */
 	} while ((ch != CANCEL) && (ch != 'l') && (ch != 'r') && (ch != '\n')
 		 && (ch != '\r'));
+	wasm_set_input_state(WASM_INPUT_NONE);
     }
     if ((ch != 'l') && (ch != 'r')) {
 	check_message();
@@ -121,6 +124,7 @@ remove_ring(void)
     } else if (!rogue.left_ring && rogue.right_ring) {
 	right = 1;
     } else {
+	wasm_set_input_state(WASM_INPUT_HAND);
 	message(left_or_right, 0);
 	do {
 	    ch = rgetchar();
@@ -134,6 +138,7 @@ remove_ring(void)
 #endif /* JAPAN */
 	} while ((ch != CANCEL) && (ch != 'l') && (ch != 'r') &&
 		 (ch != '\n') && (ch != '\r'));
+	wasm_set_input_state(WASM_INPUT_NONE);
 	left = (ch == 'l');
 	right = (ch == 'r');
 	check_message();

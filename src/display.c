@@ -188,5 +188,7 @@ int mvaddstr_rogue(int y, int x, const char *str) {
 }
 
 chtype mvinch_rogue(int y, int x) {
+  cur_row = y;
+  cur_col = x;
   return (chtype)wasm_screen_get_char(y, x);
 }

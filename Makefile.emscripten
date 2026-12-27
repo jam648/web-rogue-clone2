@@ -25,7 +25,7 @@ SRCS = \
 	src/zap.c \
 	src/wasm_bridge.c
 
-CFLAGS = -I./src -I. -DHAVE_CONFIG_H -DJAPAN -O3 \
+COMMON_CFLAGS = -I./src -I. -DHAVE_CONFIG_H -O3 \
 	-Wno-implicit-function-declaration \
 	-Wno-implicit-int \
 	-Wno-deprecated-non-prototype \
@@ -34,9 +34,12 @@ CFLAGS = -I./src -I. -DHAVE_CONFIG_H -DJAPAN -O3 \
 	-Wno-int-conversion \
 	-Wno-format-security
 
+CFLAGS_JA = $(COMMON_CFLAGS) -DJAPAN
+CFLAGS_EN = $(COMMON_CFLAGS)
+
 LDFLAGS = -sASYNCIFY=1 \
 	-sASYNCIFY_IMPORTS=js_async_getch \
-	-sEXPORTED_FUNCTIONS="['_wasm_start_game','_wasm_get_screen_buffer','_wasm_save_current_game','_malloc','_free']" \
+	-sEXPORTED_FUNCTIONS="['_wasm_start_game','_wasm_get_screen_buffer','_wasm_save_current_game','_wasm_get_pack_json','_wasm_is_waiting_command','_wasm_get_input_state','_wasm_get_pack_mask','_wasm_get_getch_seq','_wasm_get_identified_json','_wasm_get_revealed_pack_json','_malloc','_free']" \
 	-sEXPORTED_RUNTIME_METHODS="['ccall','cwrap','FS','setValue','getValue','UTF8ToString','stringToUTF8','HEAPU8','HEAP8','HEAP16','HEAP32']" \
 	-sALLOW_MEMORY_GROWTH=1 \
 	-sFORCE_FILESYSTEM=1 \
@@ -46,13 +49,20 @@ LDFLAGS = -sASYNCIFY=1 \
 
 TARGET_JS = web/public/rogue.js
 TARGET_WASM = web/public/rogue.wasm
+TARGET_EN_JS = web/public/rogue_en.js
+TARGET_EN_WASM = web/public/rogue_en.wasm
 
-all: $(TARGET_JS)
+all: $(TARGET_JS) $(TARGET_EN_JS)
 
 $(TARGET_JS): $(SRCS) src/mesg_J.h
 	mkdir -p web/public
-	$(CC) $(CFLAGS) $(SRCS) $(LDFLAGS) -o $(TARGET_JS)
+	$(CC) $(CFLAGS_JA) $(SRCS) $(LDFLAGS) -o $(TARGET_JS)
 	@echo "Build complete: $(TARGET_JS) and $(TARGET_WASM)"
 
+$(TARGET_EN_JS): $(SRCS) src/mesg_E.h
+	mkdir -p web/public
+	$(CC) $(CFLAGS_EN) $(SRCS) $(LDFLAGS) -o $(TARGET_EN_JS)
+	@echo "Build complete: $(TARGET_EN_JS) and $(TARGET_EN_WASM)"
+
 clean:
-	rm -f $(TARGET_JS) $(TARGET_WASM) web/public/rogue.wasm
+	rm -f $(TARGET_JS) $(TARGET_WASM) $(TARGET_EN_JS) $(TARGET_EN_WASM)

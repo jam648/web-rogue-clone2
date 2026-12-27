@@ -1,0 +1,18 @@
+BGM Credits & License (CC BY 4.0)
+==================================
+
+All 8 BGM tracks in `web/public/audio/bgm/` are composed by PeriTune (Sei Mutsuki / むつき醒)
+and licensed under the Creative Commons Attribution 4.0 International License (CC BY 4.0):
+https://creativecommons.org/licenses/by/4.0/
+
+Official Website: https://peritune.com/
+
+Track List:
+- bgm_1.mp3 : "Deep_Valley" by PeriTune (CC BY 4.0) — B1-4F
+- bgm_2.mp3 : "Time and Pray" by PeriTune (CC BY 4.0) — B5-9F
+- bgm_3.mp3 : "Dungeon_Tower" by PeriTune (CC BY 4.0) — B10-14F
+- bgm_4.mp3 : "Dramatic5" by PeriTune (CC BY 4.0) — B15-19F
+- bgm_5.mp3 : "Holy_Place3" by PeriTune (CC BY 4.0) — B20F+ / Amulet Escape
+- bgm_6.mp3 : "Shizima3" by PeriTune (CC BY 4.0) — Secret Track 6 (Wafu Piano)
+- bgm_7.mp3 : "EpicBattle_J" by PeriTune (CC BY 4.0) — Secret Track 7 (Wafu Symphonic Rock)
+- bgm_8.mp3 : "Flap" by PeriTune (CC BY 4.0) — Secret Track 8 (Fast Piano/Violin Rock)

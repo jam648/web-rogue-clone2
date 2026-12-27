@@ -1,0 +1,13 @@
+# Sprite & Tileset Credits / License Notice
+
+## 1. Dungeon Terrain, Monsters (A-Z), and Items (32x32)
+- Source: Dungeon Crawl Stone Soup (DCSS) RLTiles (`crawl-ref/source/rltiles`)
+- Repository: https://github.com/crawl/crawl
+- License: Public Domain / CC0 1.0 Universal (CC0 1.0)
+  Per DCSS `rltiles/license.txt`, all RLTiles artwork included here is dedicated to the Public Domain (CC0) and may be freely used, modified, and redistributed without restriction.
+- Note: The `themes/crt/` tileset is a green-phosphor palette remap derived from the DCSS CC0 stone tiles.
+
+## 2. Hero Portraits (256x256) & Derived Hero Sprites (32x32)
+- Files: `portraits/*.png`, `heroes/*.png`
+- Original custom pixel-art portraits and 32x32 in-game sprites created specifically for this web modernization project.
+- Released under CC0 1.0 Universal (Public Domain Dedication) for unrestricted redistribution alongside this repository.

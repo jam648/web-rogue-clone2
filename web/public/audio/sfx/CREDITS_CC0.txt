@@ -1,0 +1,13 @@
+# Sound Effects (SFX) Credits / License Notice
+
+## Kenney CC0 Audio Packs (Public Domain / CC0 1.0 Universal)
+- Creator: Kenney Vleugels (https://kenney.nl/)
+- Packs used:
+  - Kenney RPG Audio (`footstep00.ogg`, `footstep04.ogg`, `creak1.ogg`, `metalClick.ogg`, `cloth4.ogg`)
+  - Kenney Impact Sounds (`impactPunch_heavy_000.ogg`, `impactPunch_heavy_001.ogg`, `impactSoft_heavy_000.ogg`, `impactSoft_heavy_001.ogg`)
+  - Kenney Interface Sounds (`drop_001.ogg`, `drop_002.ogg`, `pluck_002.ogg`, `glass_001.ogg`, `confirmation_002.ogg`, `scroll_001.ogg`, `minimize_001.ogg`, `tick_001.ogg`)
+- License: Creative Commons CC0 1.0 Universal (Public Domain Dedication)
+  Freely usable, modifiable, and redistributable in personal and commercial projects with no restrictions.
+
+## Synthesized BGM & Magic/Fanfare SFX
+- Generated procedurally via Web Audio API in `web/src/audio/soundEngine.ts` (100% original).

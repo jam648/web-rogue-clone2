@@ -17,6 +17,10 @@ html, body {
   -webkit-user-select: none;
 }
 
+header button, header a { white-space: nowrap; flex-shrink: 0; }
+/* Camera toggle lives in the drawer on phones; header space is tight. */
+@media (max-width: 639px) { #btn-toggle-camera-mode { display: none !important; } }
+
 /* Canvas crisp rendering */
 canvas {
   image-rendering: -moz-crisp-edges;
@@ -100,4 +104,20 @@ canvas {
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #4b5563;
+}
+
+/* Low-HP Danger Vignette (HP <= 25%) */
+@keyframes low-hp-pulse {
+  0%, 100% {
+    box-shadow: inset 0 0 28px 6px rgba(220, 38, 38, 0.35), 0 0 12px rgba(220, 38, 38, 0.25);
+    border-color: rgba(239, 68, 68, 0.55);
+  }
+  50% {
+    box-shadow: inset 0 0 56px 16px rgba(239, 68, 68, 0.72), 0 0 24px rgba(239, 68, 68, 0.5);
+    border-color: rgba(248, 113, 113, 0.92);
+  }
+}
+
+.low-hp-vignette {
+  animation: low-hp-pulse 1.35s ease-in-out infinite;
 }

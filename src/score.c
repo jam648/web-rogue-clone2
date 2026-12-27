@@ -138,9 +138,8 @@ killed_by(object *monster, short other)
     put_scores(monster, other);
 }
 #else /* not JAPAN */
-killed_by(monster, other)
-object *monster;
-short other;
+void
+killed_by(object *monster, short other)
 {
     int i;
     char *p, *q;
@@ -178,15 +177,18 @@ short other;
 	rogue.gold = ((rogue.gold * 9) / 10);
     }
 
+    char death_reason[128];
     if (other) {
 	(void) strcpy(buf, os1[other]);
 	(void) strcpy(buf2, os2[other]);
+	snprintf(death_reason, sizeof(death_reason), "%s %s", buf, buf2);
     } else {
 	(void) strcpy(buf, mesg[176]);
 	if (is_vowel(m_names[monster->m_char - 'A'][0])) {
 	    (void) strcat(buf, "n");
 	}
 	(void) strcpy(buf2, m_names[monster->m_char - 'A']);
+	snprintf(death_reason, sizeof(death_reason), "%s %s", buf, buf2);
     }
     if (show_skull && other != QUIT) {
 	md_gct(&rt);
@@ -217,6 +219,7 @@ short other;
 	message(buf, 0);
     }
     message("", 0);
+    wasm_notify_game_over((int)rogue.gold, cur_level, max_level, rogue.gold, death_reason);
     put_scores(monster, other);
 }
 #endif /* not JAPAN */
@@ -362,6 +365,13 @@ win(void)
     message("", 0);
     id_all();
     sell_pack();
+#if defined( JAPAN )
+    wasm_notify_game_over((int)rogue.gold, cur_level, max_level, rogue.gold,
+			  "運命の洞窟より生きて帰りたる勇者");
+#else
+    wasm_notify_game_over((int)rogue.gold, cur_level, max_level, rogue.gold,
+			  "Escaped the Dungeons of Doom alive");
+#endif
     put_scores((object *) 0, WIN);
 }
 
@@ -414,7 +424,9 @@ quit(boolean from_intrpt)
 #else /* not JAPAN */
     message("Really quit?", 1);
 #endif /* not JAPAN */
+    wasm_set_input_state(WASM_INPUT_YESNO);
     if (rgetchar() != 'y') {
+	wasm_set_input_state(WASM_INPUT_NONE);
 	md_heed_signals();
 	check_message();
 	if (from_intrpt) {
@@ -427,10 +439,11 @@ quit(boolean from_intrpt)
 	}
 	return;
     }
-    if (from_intrpt) {
-	clean_up(mesg[12]);	/* byebye_string */
-    }
+    wasm_set_input_state(WASM_INPUT_NONE);
+    (void) from_intrpt;
     check_message();
+    /* Record the score and notify the web UI instead of exiting
+       silently; put_scores() inside killed_by() ends the program. */
     killed_by((object *) 0, QUIT);
 }
 
@@ -763,12 +776,9 @@ insert_score(char scores[][82], char n_names[][30], char *n_name, short rank,
 }
 
 #else /* not JAPAN */
-insert_score(scores, n_names, n_name, rank, n, monster, other)
-char scores[][82];
-char n_names[][30];
-char *n_name;
-short rank, n;
-object *monster;
+void
+insert_score(char scores[][82], char n_names[][30], char *n_name, short rank,
+	     short n, object *monster, int other)
 {
     short i;
     char *p;

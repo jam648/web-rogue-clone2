@@ -165,7 +165,8 @@ quaff(void)
 }
 
 #else /* not JAPAN */
-quaff()
+void
+quaff(void)
 {
     short ch;
     char buf[80];
@@ -387,7 +388,8 @@ read_scroll(void)
 }
 
 #else /* not JAPAN */
-read_scroll()
+void
+read_scroll(void)
 {
     short ch;
     object *obj;
