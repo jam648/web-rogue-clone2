@@ -535,16 +535,28 @@ export class Sidebar {
 
   private updateSoundHeaderUI() {
     const label = document.getElementById('sound-mode-text');
+    const btn = document.getElementById('btn-toggle-sound');
     if (!label) return;
     const en = SaveManager.getSettings().language === 'en';
-    if (this.sound.isMutedAll()) {
+    const muted = this.sound.isMutedAll();
+    if (muted) {
       label.textContent = en ? 'SFX:OFF' : '音:OFF';
     } else if (this.sound.isSeEnabled() && !this.sound.isBgmEnabled()) {
-      label.textContent = en ? 'SE Only' : 'SEのみ';
+      label.textContent = en ? 'SE' : 'SEのみ';
     } else if (!this.sound.isSeEnabled() && this.sound.isBgmEnabled()) {
-      label.textContent = en ? 'BGM Only' : 'BGMのみ';
+      label.textContent = 'BGM';
     } else {
       label.textContent = en ? 'SFX:ON' : '音:ON';
+    }
+    if (btn) {
+      btn.classList.toggle('bg-gray-800', muted);
+      btn.classList.toggle('hover:bg-gray-700', muted);
+      btn.classList.toggle('text-gray-300', muted);
+      btn.classList.toggle('border-gray-700', muted);
+      btn.classList.toggle('bg-teal-900/80', !muted);
+      btn.classList.toggle('hover:bg-teal-800', !muted);
+      btn.classList.toggle('text-teal-200', !muted);
+      btn.classList.toggle('border-teal-700', !muted);
     }
   }
 

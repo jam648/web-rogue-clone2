@@ -47,8 +47,8 @@ export type SfxKind =
 const BASE = (import.meta.env.BASE_URL || '/').replace(/\/?$/, '/');
 const SFX_ROOT = `${BASE}audio/sfx`;
 const BGM_ROOT = `${BASE}audio/bgm`;
-// Recorded MP3 / user audio files are mastered much louder than Web Audio SE; attenuate so SE stays crisp on top.
-const MP3_BGM_GAIN_SCALE = 0.16;
+// Recorded MP3 / user audio files are mastered much louder than Web Audio SE; attenuate via Web Audio GainNode (works on iOS Safari too).
+const MP3_BGM_GAIN_SCALE = 0.14;
 
 const BGM_FILES: Record<BgmTrackId, string> = {
   '1': `${BGM_ROOT}/bgm_1.mp3`,
@@ -235,16 +235,17 @@ export class SoundEngine {
   private seWetBus: GainNode | null = null;
   private bgmDryBus: GainNode | null = null;
   private bgmWetBus: GainNode | null = null;
+  private mp3BgmGain: GainNode | null = null;
   private noiseBuffer: AudioBuffer | null = null;
 
   private sfxBuffers = new Map<string, AudioBuffer>();
   private sfxLoadingStarted = false;
   private stepParity = 0;
 
-  private seEnabled = true;
-  private bgmEnabled = true;
+  private seEnabled = false;
+  private bgmEnabled = false;
   private seVolume = 0.8;
-  private bgmVolume = 0.65;
+  private bgmVolume = 0.4;
   private bgmTrackSetting: BgmTrackSetting = 'auto';
   private bgmTimer: number | null = null;
   private bgmTick = 0;
@@ -253,15 +254,20 @@ export class SoundEngine {
   private activeTrackId: BgmTrackId = '1';
   private inGame = false;
   private unlocked = false;
+  private pageHidden = false;
 
-  // Lazy-loaded PeriTune CC-BY 4.0 MP3 BGM elements (public/audio/bgm/bgm_1..8.mp3)
-  private bgmAudioCache = new Map<BgmTrackId, HTMLAudioElement>();
+  // Lazy-loaded PeriTune CC-BY 4.0 MP3 BGM via Web Audio AudioBufferSourceNode (respects volume on iOS Safari)
+  private bgmBufferCache = new Map<BgmTrackId, AudioBuffer>();
+  private bgmBufferLoading = new Map<BgmTrackId, Promise<AudioBuffer | null>>();
   private failedBgmTracks = new Set<BgmTrackId>();
-  private currentBgmAudio: HTMLAudioElement | null = null;
+  private currentBgmSource: AudioBufferSourceNode | null = null;
+  private currentBgmTrackId: BgmTrackId | null = null;
+  private bgmSessionId = 0;
 
   // User-uploaded custom BGM playback (stored locally in IndexedDB)
   private customAudioEl: HTMLAudioElement | null = null;
   private customAudioUrl: string | null = null;
+  private customMediaSource: MediaElementAudioSourceNode | null = null;
   private customPlaylist: CustomBgmTrackMeta[] = [];
   private customPlaylistIdx = 0;
   private customSessionId = 0;
@@ -270,6 +276,38 @@ export class SoundEngine {
     const unlock = () => this.unlock();
     window.addEventListener('pointerdown', unlock, { passive: true });
     window.addEventListener('keydown', unlock, { passive: true });
+
+    const handleHide = () => {
+      this.pageHidden = true;
+      this.stopBgmLoop();
+      if (this.ctx && this.ctx.state === 'running') {
+        this.ctx.suspend().catch(() => {});
+      }
+    };
+    const handleVisibility = () => {
+      if (document.hidden) {
+        handleHide();
+      } else {
+        this.pageHidden = false;
+        if (this.inGame && this.bgmEnabled) {
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx
+              .resume()
+              .then(() => {
+                if (!this.pageHidden && this.inGame && this.bgmEnabled) {
+                  this.startBgmLoop();
+                }
+              })
+              .catch(() => {});
+          } else {
+            this.startBgmLoop();
+          }
+        }
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('pagehide', handleHide);
+    window.addEventListener('beforeunload', handleHide);
   }
 
   private createReverbImpulse(ctx: AudioContext, seconds = 1.6, decay = 2.6): AudioBuffer {
@@ -340,6 +378,11 @@ export class SoundEngine {
       const bgmWet = ctx.createGain();
       bgmWet.gain.value = this.bgmVolume;
 
+      // Dedicated MP3 BGM gain node routed directly to master (clean full-range stereo + iOS volume control)
+      const mp3BgmGain = ctx.createGain();
+      mp3BgmGain.gain.value = MP3_BGM_GAIN_SCALE * this.bgmVolume;
+      mp3BgmGain.connect(master);
+
       seDry.connect(dry);
       bgmDry.connect(dry);
       seWet.connect(wet);
@@ -358,6 +401,7 @@ export class SoundEngine {
       this.seWetBus = seWet;
       this.bgmDryBus = bgmDry;
       this.bgmWetBus = bgmWet;
+      this.mp3BgmGain = mp3BgmGain;
       this.noiseBuffer = this.createNoiseBuffer(ctx);
       this.preloadKenneySfx(ctx);
       return ctx;
@@ -416,33 +460,41 @@ export class SoundEngine {
     return true;
   }
 
-  private getOrCreateBgmAudio(trackId: BgmTrackId): HTMLAudioElement | null {
-    if (this.failedBgmTracks.has(trackId)) return null;
-    const cached = this.bgmAudioCache.get(trackId);
-    if (cached) return cached;
+  private loadBgmBuffer(trackId: BgmTrackId): Promise<AudioBuffer | null> {
+    if (this.failedBgmTracks.has(trackId)) return Promise.resolve(null);
+    const cached = this.bgmBufferCache.get(trackId);
+    if (cached) return Promise.resolve(cached);
+    const inflight = this.bgmBufferLoading.get(trackId);
+    if (inflight) return inflight;
 
+    const ctx = this.ensureContext();
     const url = BGM_FILES[trackId];
-    if (!url) return null;
+    if (!ctx || !url) return Promise.resolve(null);
 
-    const el = new Audio(url);
-    el.loop = true;
-    el.preload = 'auto';
-    el.volume = Math.max(0, Math.min(1, MP3_BGM_GAIN_SCALE * this.bgmVolume));
-    el.addEventListener('error', () => {
-      this.failedBgmTracks.add(trackId);
-      this.bgmAudioCache.delete(trackId);
-      if (this.currentBgmAudio === el) {
-        this.currentBgmAudio = null;
-        if (this.inGame && this.bgmEnabled) {
-          this.startSynthBgmLoop();
+    const p = fetch(url)
+      .then((res) => (res.ok ? res.arrayBuffer() : null))
+      .then((ab) => (ab ? ctx.decodeAudioData(ab) : null))
+      .then((buf) => {
+        this.bgmBufferLoading.delete(trackId);
+        if (buf) {
+          this.bgmBufferCache.set(trackId, buf);
+          return buf;
         }
-      }
-    });
-    this.bgmAudioCache.set(trackId, el);
-    return el;
+        this.failedBgmTracks.add(trackId);
+        return null;
+      })
+      .catch(() => {
+        this.bgmBufferLoading.delete(trackId);
+        this.failedBgmTracks.add(trackId);
+        return null;
+      });
+    this.bgmBufferLoading.set(trackId, p);
+    return p;
   }
 
   public unlock() {
+    if (this.pageHidden) return;
+    if (!this.seEnabled && !this.bgmEnabled) return;
     if (this.unlocked && this.ctx?.state === 'running') return;
     const ctx = this.ensureContext();
     if (!ctx) return;
@@ -497,16 +549,16 @@ export class SoundEngine {
 
   public setBgmVolume(percent: number) {
     this.bgmVolume = Math.max(0, Math.min(1, percent / 100));
+    const extVol = Math.max(0, Math.min(1, MP3_BGM_GAIN_SCALE * this.bgmVolume));
     if (this.ctx && this.bgmDryBus && this.bgmWetBus) {
       const now = this.ctx.currentTime;
       this.bgmDryBus.gain.setTargetAtTime(this.bgmVolume, now, 0.025);
       this.bgmWetBus.gain.setTargetAtTime(this.bgmVolume, now, 0.025);
+      if (this.mp3BgmGain) {
+        this.mp3BgmGain.gain.setTargetAtTime(extVol, now, 0.025);
+      }
     }
-    const extVol = Math.max(0, Math.min(1, MP3_BGM_GAIN_SCALE * this.bgmVolume));
-    this.bgmAudioCache.forEach((el) => {
-      el.volume = extVol;
-    });
-    if (this.customAudioEl) {
+    if (this.customAudioEl && !this.customMediaSource) {
       this.customAudioEl.volume = extVol;
     }
   }
@@ -794,6 +846,14 @@ export class SoundEngine {
   }
 
   private cleanupCustomAudio() {
+    if (this.customMediaSource) {
+      try {
+        this.customMediaSource.disconnect();
+      } catch {
+        // ignore
+      }
+      this.customMediaSource = null;
+    }
     if (this.customAudioEl) {
       this.customAudioEl.onended = null;
       this.customAudioEl.onerror = null;
@@ -805,6 +865,22 @@ export class SoundEngine {
       URL.revokeObjectURL(this.customAudioUrl);
       this.customAudioUrl = null;
     }
+  }
+
+  private attachCustomAudioVolume(el: HTMLAudioElement) {
+    const ctx = this.ensureContext();
+    if (ctx && this.mp3BgmGain) {
+      try {
+        const src = ctx.createMediaElementSource(el);
+        src.connect(this.mp3BgmGain);
+        this.customMediaSource = src;
+        el.volume = 1;
+        return;
+      } catch {
+        // fallback to element volume
+      }
+    }
+    el.volume = Math.max(0, Math.min(1, MP3_BGM_GAIN_SCALE * this.bgmVolume));
   }
 
   private async playCustomTrackByIndex(sessionId: number, mode: 'playlist' | 'shuffle') {
@@ -824,7 +900,7 @@ export class SoundEngine {
     const url = URL.createObjectURL(blob);
     const el = new Audio(url);
     el.loop = this.customPlaylist.length === 1;
-    el.volume = Math.max(0, Math.min(1, MP3_BGM_GAIN_SCALE * this.bgmVolume));
+    this.attachCustomAudioVolume(el);
     if (this.customPlaylist.length > 1) {
       el.onended = () => {
         if (sessionId !== this.customSessionId || !this.bgmEnabled || !this.inGame) return;
@@ -859,9 +935,7 @@ export class SoundEngine {
 
   private async startCustomBgmLoop(setting: string) {
     const sessionId = ++this.customSessionId;
-    if (this.currentBgmAudio) {
-      this.currentBgmAudio.pause();
-    }
+    this.stopCurrentBgmSource();
     if (this.bgmTimer !== null) {
       clearInterval(this.bgmTimer);
       this.bgmTimer = null;
@@ -900,7 +974,7 @@ export class SoundEngine {
     const url = URL.createObjectURL(blob);
     const el = new Audio(url);
     el.loop = true;
-    el.volume = Math.max(0, Math.min(1, MP3_BGM_GAIN_SCALE * this.bgmVolume));
+    this.attachCustomAudioVolume(el);
     el.onerror = () => {
       if (sessionId !== this.customSessionId) return;
       this.cleanupCustomAudio();
@@ -918,8 +992,22 @@ export class SoundEngine {
     });
   }
 
+  private stopCurrentBgmSource() {
+    this.bgmSessionId++;
+    if (this.currentBgmSource) {
+      try {
+        this.currentBgmSource.stop();
+        this.currentBgmSource.disconnect();
+      } catch {
+        // ignore
+      }
+      this.currentBgmSource = null;
+      this.currentBgmTrackId = null;
+    }
+  }
+
   private startBgmLoop() {
-    if (!this.bgmEnabled || !this.inGame) return;
+    if (!this.bgmEnabled || !this.inGame || this.pageHidden) return;
 
     if (this.bgmTrackSetting.startsWith('custom:')) {
       void this.startCustomBgmLoop(this.bgmTrackSetting);
@@ -932,39 +1020,52 @@ export class SoundEngine {
   }
 
   private startStandardBgmLoop() {
-    if (!this.bgmEnabled || !this.inGame) return;
+    if (!this.bgmEnabled || !this.inGame || this.pageHidden) return;
 
     const track = this.resolveActiveTrack();
     this.activeTrackId = track.id;
 
-    const bgmEl = this.getOrCreateBgmAudio(track.id);
-    if (bgmEl) {
+    if (this.currentBgmSource && this.currentBgmTrackId === track.id) {
+      return;
+    }
+
+    const ctx = this.ensureContext();
+    if (!ctx || !this.mp3BgmGain) {
+      this.startSynthBgmLoop();
+      return;
+    }
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+
+    const sessionId = ++this.bgmSessionId;
+    void this.loadBgmBuffer(track.id).then((buf) => {
+      if (sessionId !== this.bgmSessionId || !this.bgmEnabled || !this.inGame || this.pageHidden) return;
+      if (!buf || !this.ctx || !this.mp3BgmGain) {
+        this.startSynthBgmLoop();
+        return;
+      }
       if (this.bgmTimer !== null) {
         clearInterval(this.bgmTimer);
         this.bgmTimer = null;
       }
-      if (this.currentBgmAudio && this.currentBgmAudio !== bgmEl) {
-        this.currentBgmAudio.pause();
-        this.currentBgmAudio.currentTime = 0;
-      }
-      this.currentBgmAudio = bgmEl;
-      bgmEl.volume = Math.max(0, Math.min(1, MP3_BGM_GAIN_SCALE * this.bgmVolume));
-      bgmEl.play().catch((err: unknown) => {
-        const name = (err as { name?: string } | null)?.name;
-        if (name === 'NotAllowedError' || name === 'AbortError') return;
-        this.failedBgmTracks.add(track.id);
-        this.bgmAudioCache.delete(track.id);
-        if (this.currentBgmAudio === bgmEl) {
-          this.currentBgmAudio = null;
-          if (this.inGame && this.bgmEnabled) {
-            this.startSynthBgmLoop();
-          }
+      if (this.currentBgmSource) {
+        try {
+          this.currentBgmSource.stop();
+          this.currentBgmSource.disconnect();
+        } catch {
+          // ignore
         }
-      });
-      return;
-    }
-
-    this.startSynthBgmLoop();
+        this.currentBgmSource = null;
+      }
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      src.connect(this.mp3BgmGain);
+      src.start(0);
+      this.currentBgmSource = src;
+      this.currentBgmTrackId = track.id;
+    });
   }
 
   private startSynthBgmLoop() {
@@ -1011,11 +1112,9 @@ export class SoundEngine {
 
   private stopBgmLoop() {
     this.customSessionId++;
+    this.stopCurrentBgmSource();
     if (this.customAudioEl) {
       this.customAudioEl.pause();
-    }
-    if (this.currentBgmAudio) {
-      this.currentBgmAudio.pause();
     }
     if (this.bgmTimer !== null) {
       clearInterval(this.bgmTimer);
