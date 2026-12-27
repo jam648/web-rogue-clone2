@@ -9,6 +9,8 @@ html, body {
   padding: 0;
   width: 100%;
   height: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
   overflow: hidden;
   background-color: #08090d;
   color: #e2e8f0;
@@ -20,6 +22,61 @@ html, body {
 header button, header a { white-space: nowrap; flex-shrink: 0; }
 /* Camera toggle lives in the drawer on phones; header space is tight. */
 @media (max-width: 639px) { #btn-toggle-camera-mode { display: none !important; } }
+
+/* Mobile & iOS Safari safe-area / compact layout rules */
+@media (max-width: 1023px) {
+  body[data-vpad-open="true"] #message-log-panel[data-expanded="false"] {
+    height: 54px;
+  }
+  body:not([data-vpad-open="true"]) #message-log-panel {
+    padding-bottom: max(0.25rem, env(safe-area-inset-bottom, 0px));
+  }
+  #virtual-pad {
+    padding-bottom: max(0.375rem, env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Landscape mobile (short viewport height): auto-collapse message log & tighten controls */
+@media (max-height: 500px) and (max-width: 1023px) {
+  header {
+    height: 2.25rem !important;
+  }
+  #modern-status-hud {
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+  #message-log-panel[data-expanded="false"] {
+    height: 24px !important;
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+  #message-log-panel[data-expanded="false"] #message-log-list {
+    display: none;
+  }
+  #mobile-quick-bar {
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+  #mobile-quick-bar button {
+    padding-top: 3px;
+    padding-bottom: 3px;
+  }
+  #virtual-pad {
+    padding-top: 2px;
+    padding-bottom: max(2px, env(safe-area-inset-bottom, 0px));
+  }
+  #virtual-pad .vpad-dir-btn,
+  #virtual-pad .vpad-center-rest {
+    width: 2rem;
+    height: 1.5rem;
+    font-size: 0.78rem;
+  }
+  #virtual-pad .vpad-panel .vpad-btn {
+    padding-top: 2px;
+    padding-bottom: 2px;
+    font-size: 10px;
+  }
+}
 
 /* Canvas crisp rendering */
 canvas {

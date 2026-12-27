@@ -88,7 +88,7 @@ export class ScoreModal {
     const cardPreviewUrl = cardCanvas.toDataURL('image/png');
 
     const shareText = this.buildShareText(latest, titleName);
-    const shareUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}`;
+    const shareUrl = `https://x.com/intent/post?text=${encodeURIComponent(shareText)}`;
 
     const hasPack = Boolean(revealedPack && revealedPack.length > 0);
     const packRowsHtml = hasPack
@@ -136,22 +136,24 @@ export class ScoreModal {
       : '';
 
     const nativeImageShare = canUseNativeImageShare();
+    // Use <button> + window.open instead of <a href="...twitter.com/intent/...">
+    // so iOS Safari content blockers (e.g. 280blocker / AdGuard social filters) do not hide the button.
     const shareButtonsHtml = nativeImageShare
-      ? `<button id="btn-native-share-img" type="button" class="px-3 py-1.5 rounded bg-sky-700 hover:bg-sky-600 text-white border border-sky-400/80 text-xs font-bold cursor-pointer transition inline-flex items-center gap-1">
+      ? `<button id="btn-native-post-img" type="button" class="px-3 py-1.5 rounded bg-sky-700 hover:bg-sky-600 text-white border border-sky-400/80 text-xs font-bold cursor-pointer transition inline-flex items-center gap-1">
           <span>画像付きでシェア</span>
         </button>
-        <a id="btn-share-x" href="${shareUrl}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-sky-200 border border-sky-700/70 text-xs font-bold cursor-pointer transition inline-flex items-center gap-1">
-          <span>𝕏 でテキスト投稿</span>
-        </a>`
-      : `<a id="btn-share-x" href="${shareUrl}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded bg-sky-900 hover:bg-sky-800 text-sky-100 border border-sky-600/80 text-xs font-bold cursor-pointer transition inline-flex items-center gap-1">
-          <span>𝕏 でシェア</span>
-        </a>
+        <button id="btn-post-x" type="button" class="px-3 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-sky-200 border border-sky-700/70 text-xs font-bold cursor-pointer transition inline-flex items-center gap-1">
+          <span>X でテキスト投稿</span>
+        </button>`
+      : `<button id="btn-post-x" type="button" class="px-3 py-1.5 rounded bg-sky-900 hover:bg-sky-800 text-sky-100 border border-sky-600/80 text-xs font-bold cursor-pointer transition inline-flex items-center gap-1">
+          <span>X でシェア</span>
+        </button>
         <button id="btn-copy-card-img" type="button" class="px-3 py-1.5 rounded bg-indigo-900/90 hover:bg-indigo-800 text-indigo-100 border border-indigo-600/80 text-xs font-bold cursor-pointer transition">
           画像をコピー
         </button>`;
     const shareHintText = nativeImageShare
       ? '「画像付きでシェア」から端末の共有シートでXアプリ等へこのリザルト画像を直接添付できます。'
-      : '「𝕏 でシェア」はサイトURL付きのカード投稿を開きます。「画像をコピー」後にX投稿画面で貼り付け（Cmd+V / Ctrl+V）すると、このリザルト画像をそのまま添付できます。';
+      : '「X でシェア」はサイトURL付きのカード投稿を開きます。「画像をコピー」後にX投稿画面で貼り付け（Cmd+V / Ctrl+V）すると、このリザルト画像をそのまま添付できます。';
 
     this.resultContainer.classList.remove('hidden');
     this.resultContainer.innerHTML = `
@@ -193,7 +195,12 @@ export class ScoreModal {
       }
     });
 
-    const nativeShareBtn = document.getElementById('btn-native-share-img');
+    const postXBtn = document.getElementById('btn-post-x');
+    postXBtn?.addEventListener('click', () => {
+      window.open(shareUrl, '_blank', 'noopener,noreferrer');
+    });
+
+    const nativeShareBtn = document.getElementById('btn-native-post-img');
     nativeShareBtn?.addEventListener('click', async () => {
       const pngFile = await canvasToPngFile(
         cardCanvas,

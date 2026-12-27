@@ -233,9 +233,13 @@ export class CanvasRenderer {
     const aspect = contH > 0 ? contW / contH : 1.78;
     let nextCols = 36;
     let nextRows = 18;
-    if (aspect < 1.1) {
+    if (contH < 240) {
+      // Compact vertical space (e.g., landscape phone or small phone with virtual pad)
+      nextRows = Math.min(14, Math.max(8, Math.round(contH / 24)));
+      nextCols = Math.min(34, Math.max(12, Math.round(nextRows * aspect)));
+    } else if (aspect < 1.1) {
       // Portrait / near-square mobile: keep tiles large and finger-friendly (~25-28px on screen)
-      nextRows = Math.min(22, Math.max(15, Math.round(contH / 28)));
+      nextRows = Math.min(22, Math.max(13, Math.round(contH / 28)));
       nextCols = Math.min(24, Math.max(13, Math.round(nextRows * aspect)));
     } else if (aspect < 1.45) {
       // Tablet / compact landscape
@@ -251,7 +255,7 @@ export class CanvasRenderer {
   }
 
   private applyCanvasResolution() {
-    if (this.renderMode === 'ascii') {
+    if (this.renderMode === 'ascii' || this.isCurrentlySpecialScreen) {
       this.canvas.width = 1280;
       this.canvas.height = 768;
       this.cellW = 16;
@@ -286,7 +290,7 @@ export class CanvasRenderer {
     const logPanel = document.getElementById('message-log-panel');
     const quickBar = document.getElementById('mobile-quick-bar');
     const logVisible = !!logPanel && !logPanel.classList.contains('hidden');
-    const logExpanded = !!logPanel && logPanel.dataset.expanded === 'true';
+    const actualLogH = logVisible ? logPanel.getBoundingClientRect().height : 0;
     const quickBarH = quickBar ? quickBar.getBoundingClientRect().height : 0;
 
     const style = window.getComputedStyle(container);
@@ -296,14 +300,16 @@ export class CanvasRenderer {
     const contW = Math.max(0, container.clientWidth - padX);
     let contH: number;
     if (leftCol && leftCol.clientHeight > 0) {
-      const reserveLog = logVisible ? (logExpanded ? 208 : 82) : 0;
-      contH = Math.max(160, leftCol.clientHeight - reserveLog - quickBarH - padY);
+      contH = Math.max(48, leftCol.clientHeight - actualLogH - quickBarH - padY);
     } else {
       contH = Math.max(0, container.clientHeight - padY);
     }
+    if (container.clientHeight > padY) {
+      contH = Math.min(contH, Math.max(48, container.clientHeight - padY));
+    }
     if (contW <= 0 || contH <= 0) return;
 
-    if (this.renderMode === 'tile' && this.cameraMode === 'follow') {
+    if (this.renderMode === 'tile' && this.cameraMode === 'follow' && !this.isCurrentlySpecialScreen) {
       if (this.updateFollowGridForContainer(contW, contH)) {
         this.applyCanvasResolution();
         if (this.lastCells) { this.renderFrame(this.lastCells); }
@@ -326,6 +332,7 @@ export class CanvasRenderer {
   private setupResizeHandler() {
     const resize = () => this.resizeToFit();
     window.addEventListener('resize', resize);
+    window.visualViewport?.addEventListener('resize', resize);
     if (typeof ResizeObserver !== 'undefined') {
       const ro = new ResizeObserver(() => this.resizeToFit());
       const leftCol = document.getElementById('left-stage-column');
@@ -431,6 +438,15 @@ export class CanvasRenderer {
     this.lastCells = cells;
     this.locatePlayer(cells);
 
+    const nextSpecial = this.tileRenderer.isSpecialTextScreen(cells);
+    if (this.renderMode === 'tile' && nextSpecial !== this.isCurrentlySpecialScreen) {
+      this.isCurrentlySpecialScreen = nextSpecial;
+      this.applyCanvasResolution();
+      this.resizeToFit();
+    } else {
+      this.isCurrentlySpecialScreen = nextSpecial;
+    }
+
     const ctx = this.ctx;
     const w = this.canvas.width;
     const h = this.canvas.height;
@@ -439,35 +455,13 @@ export class CanvasRenderer {
     ctx.fillStyle = this.renderMode === 'tile' ? this.tileRenderer.getVoidBg() : '#08090e';
     ctx.fillRect(0, 0, w, h);
 
-    if (this.renderMode === 'ascii') {
-      // Still detect help/options/etc. so click-navigation, tooltips and
-      // the message log do not treat them as dungeon screens.
-      this.isCurrentlySpecialScreen = this.tileRenderer.isSpecialTextScreen(cells);
+    if (this.renderMode === 'ascii' || this.isCurrentlySpecialScreen) {
+      // Render classic ASCII mode and full-text screens (Tombstone, Help, Options, Discovered, Scores)
+      // at full crisp 80x24 terminal proportions (1280x768) so mobile portrait never squishes text.
       this.activeViewport = null;
       this.renderMessageBar(ctx, cells[0], this.cellH);
       this.asciiRenderer.render(ctx, cells, this.cellW, this.cellH, 1, 22);
       this.renderStatusBar(ctx, cells[23], 23 * this.cellH, this.cellH);
-      return;
-    }
-
-    // Modern Square Tile Mode
-    this.isCurrentlySpecialScreen = this.tileRenderer.isSpecialTextScreen(cells);
-
-    if (this.isCurrentlySpecialScreen) {
-      this.activeViewport = null;
-      // Render full-text screens (Tombstone, Help, Options, Discovered, High Scores) cleanly as terminal text
-      this.renderMessageBar(ctx, cells[0], this.topBarH);
-      const availH = h - this.topBarH - this.bottomBarH;
-      const textCellH = Math.floor(availH / 22);
-      const textCellW = Math.min(Math.floor(w / 80), Math.floor(textCellH * 0.62));
-      const padX = Math.floor((w - textCellW * 80) / 2);
-
-      ctx.save();
-      ctx.translate(padX, this.topBarH - textCellH);
-      this.asciiRenderer.render(ctx, cells, textCellW, textCellH, 1, 22);
-      ctx.restore();
-
-      this.renderStatusBar(ctx, cells[23], h - this.bottomBarH, this.bottomBarH);
       return;
     }
 

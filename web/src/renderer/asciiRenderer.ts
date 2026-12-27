@@ -65,7 +65,8 @@ export class AsciiRenderer {
         if (ch < 0x80) {
           // 1-cell ASCII character
           const char = String.fromCharCode(ch);
-          ctx.font = `bold ${Math.floor(cellH * 0.75)}px "Courier New", Courier, monospace`;
+          const fontPx = Math.max(8, Math.min(Math.floor(cellH * 0.75), Math.floor(cellW * 1.65)));
+          ctx.font = `bold ${fontPx}px "Courier New", Courier, monospace`;
           ctx.textAlign = 'center';
 
           if (isReverse) {
@@ -81,7 +82,8 @@ export class AsciiRenderer {
         } else {
           // 2-cell Fullwidth Unicode Character (Japanese Kanji / Kana / Symbols)
           const char = String.fromCharCode(ch);
-          ctx.font = `bold ${Math.floor(cellH * 0.78)}px "DotGothic16", monospace`;
+          const fontPx = Math.max(8, Math.min(Math.floor(cellH * 0.78), Math.floor(cellW * 1.9)));
+          ctx.font = `bold ${fontPx}px "DotGothic16", monospace`;
           ctx.textAlign = 'left';
 
           if (isReverse) {

@@ -88,6 +88,7 @@ export class VirtualPad {
   }
 
   public setVisible(visible: boolean) {
+    document.body.dataset.vpadOpen = visible ? 'true' : 'false';
     if (visible) {
       this.container.classList.remove('hidden');
       this.container.classList.add('flex');
@@ -96,6 +97,7 @@ export class VirtualPad {
       this.container.classList.remove('flex');
     }
     this.onVisibilityChange?.();
+    requestAnimationFrame(() => this.onVisibilityChange?.());
   }
 
   private setupTabs() {
